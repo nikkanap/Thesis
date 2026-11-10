@@ -200,6 +200,13 @@ class PostMetrics:
         metric_name = 'ROC_AUC'
         
         for eval_name in EVAL_NAMES:
+            # Store the per-model mean ROC curve so a single plot can compare
+            # all models within each fold.
+            fold_mean_curves = {
+                fold_id: [] for fold_id in range(1, self.no_of_folds + 1)
+            }
+            mean_fpr = np.linspace(0, 1, 100)
+
             for model_name in MODEL_NAMES:
                 roc_auc_dir = f'{self.metrics_dir}/{metric_name}/{model_name}'
                 dir.create_nested(roc_auc_dir)
@@ -220,8 +227,6 @@ class PostMetrics:
                     roc_aucs = []
                     tpr_list = []
 
-                    # Common FPR values for all runs
-                    mean_fpr = np.linspace(0, 1, 100)
                     for i, col in enumerate(predictions.columns, start=1):
                         self.print_metric_progress(eval_name, model_name, fold_id, 'ROC-AUC', i, len(predictions.columns))
                         y_pred_proba = predictions[col]
@@ -247,6 +252,12 @@ class PostMetrics:
                     # ROC_AUC Curve
                     mean_tpr = np.mean(tpr_list, axis=0)
                     mean_tpr[-1] = 1.0
+                    fold_mean_curves[fold_id].append({
+                        'model_name': model_name,
+                        'mean_tpr': mean_tpr,
+                        'mean_auc': mean_auc,
+                        'std_auc': std_auc,
+                    })
                 
                     plt.plot(mean_fpr, mean_tpr, label=f'Mean ROC (AUC = {mean_auc:.4f} ± {std_auc:.4f})')
                     plt.plot([0, 1], [0, 1], '--', label='Random Classifier')
@@ -273,6 +284,39 @@ class PostMetrics:
                 summary_csv_path = self.generate_csv_path(roc_auc_dir, model_name, metric_name, eval_name)
                 csva.save_to_csv(summary_csv_path, data=summary_dict)
                 print()
+
+            # Compare the mean ROC curve for every model in each fold.
+            combined_roc_auc_dir = f'{self.metrics_dir}/{metric_name}/By_Fold'
+            dir.create_nested(combined_roc_auc_dir)
+            for fold_id, model_curves in fold_mean_curves.items():
+                fig, ax = plt.subplots(figsize=(8, 6))
+                for curve in model_curves:
+                    ax.plot(
+                        mean_fpr,
+                        curve['mean_tpr'],
+                        label=(
+                            f"{curve['model_name']} "
+                            f"(AUC = {curve['mean_auc']:.4f} "
+                            f"± {curve['std_auc']:.4f})"
+                        ),
+                    )
+
+                ax.plot([0, 1], [0, 1], '--', color='gray', label='Random Classifier')
+                ax.set_xlabel('False Positive Rate')
+                ax.set_ylabel('True Positive Rate')
+                ax.set_title(
+                    f'{self.instability_type} - {eval_name} - '
+                    f'Mean ROC Curves by Model - Fold {fold_id}'
+                )
+                ax.legend(loc='lower right')
+                fig.tight_layout()
+
+                img_file_path = (
+                    f'{combined_roc_auc_dir}/ROC_AUC_Models_'
+                    f'{self.instability_type}_{eval_name}_Fold_{fold_id}_Mean.png'
+                )
+                fig.savefig(img_file_path, dpi=300, bbox_inches='tight')
+                plt.close(fig)
         
     """
     🗹 Brier Score
@@ -643,7 +687,7 @@ class PostMetrics:
     def ninety_five_prediction_error(self):
         print('[Metric] 95 Prediction Error')
         metric_name = '95_Prediction_Error'
-        
+
         for eval_name in EVAL_NAMES:
             fold_model_errors = {
                 fold_id: {}
@@ -654,8 +698,9 @@ class PostMetrics:
                 pe_dir = f'{self.metrics_dir}/{metric_name}/{model_name}'
                 dir.create_nested(pe_dir)
 
-                summary_csv_path = self.generate_csv_path(pe_dir, model_name, metric_name, eval_name)
-                
+                summary_csv_path = self.generate_csv_path(
+                    pe_dir, model_name, metric_name, eval_name
+                )
                 summary_dict = {
                     'Fold': [],
                     'Lower_95_Error': [],
@@ -663,57 +708,87 @@ class PostMetrics:
                     'Mean_Error': [],
                     'Median_Error': [],
                 }
-                
+                fold_run_errors = []
+
                 for fold_id in range(1, self.no_of_folds + 1):
-                    self.print_metric_progress(eval_name, model_name, fold_id, '95% Prediction Error', 100)
-                    predictions = self.get_predictions(model_name, eval_name, fold_id)
-                    y_eval = np.asarray(self.get_y_values(eval_name, fold_id)).ravel()
+                    self.print_metric_progress(
+                        eval_name, model_name, fold_id,
+                        '95% Prediction Error', 100
+                    )
+                    predictions = self.get_predictions(
+                        model_name, eval_name, fold_id
+                    )
+                    y_eval = np.asarray(
+                        self.get_y_values(eval_name, fold_id)
+                    ).ravel()
 
                     errors = np.abs(y_eval[:, np.newaxis] - predictions)
-                    raw_csv_path = self.generate_csv_path(pe_dir, model_name, metric_name, eval_name, fold_id=fold_id)
+                    raw_csv_path = self.generate_csv_path(
+                        pe_dir, model_name, metric_name, eval_name,
+                        fold_id=fold_id
+                    )
                     csva.save_to_csv(raw_csv_path, data=errors)
-                    
-                    # Get mean error each run
+
+                    # Summarize the mean absolute error for each run.
                     mean_errors = np.mean(errors, axis=0)
                     flat_mean_errors = mean_errors.to_numpy().flatten()
+                    fold_run_errors.append(flat_mean_errors)
                     fold_model_errors[fold_id][model_name] = flat_mean_errors
-                    
-                    summary_dict['Fold'].append(fold_id)
-                    summary_dict['Lower_95_Error'].append(np.percentile(flat_mean_errors, 2.5))
-                    summary_dict['Upper_95_Error'].append(np.percentile(flat_mean_errors, 97.5))
-                    summary_dict['Mean_Error'].append(np.mean(flat_mean_errors))
-                    summary_dict['Median_Error'].append(np.median(flat_mean_errors))
 
-                    fig, ax = plt.subplots(figsize=(6, 6))
-                    boxplot = ax.boxplot(
-                        [flat_mean_errors],
-                        tick_labels=[model_name],
-                        whis=(2.5, 97.5),
-                        notch=True,
-                        patch_artist=True,
-                        showfliers=False,
+                    summary_dict['Fold'].append(fold_id)
+                    summary_dict['Lower_95_Error'].append(
+                        np.percentile(flat_mean_errors, 2.5)
                     )
-                    boxplot['boxes'][0].set_facecolor(
-                        plt.get_cmap('tab10')(MODEL_NAMES.index(model_name))
+                    summary_dict['Upper_95_Error'].append(
+                        np.percentile(flat_mean_errors, 97.5)
                     )
-                    boxplot['boxes'][0].set_alpha(0.45)
-                    ax.set_xlabel('Model')
-                    ax.set_ylabel('Mean Absolute Prediction Error per Run')
-                    ax.set_title(
-                        f'{self.instability_type} - {model_name} - 95% '
-                        f'Prediction Error - {eval_name} - Fold {fold_id}'
+                    summary_dict['Mean_Error'].append(np.mean(flat_mean_errors))
+                    summary_dict['Median_Error'].append(
+                        np.median(flat_mean_errors)
                     )
-                    ax.autoscale(axis='y', tight=True)
-                    fig.tight_layout()
-                    individual_plot_path = (
-                        f'{pe_dir}/{metric_name}_{model_name}_'
-                        f'{self.instability_type}_{eval_name}_Fold_{fold_id}_Boxplot.png'
-                    )
-                    fig.savefig(individual_plot_path, dpi=300, bbox_inches='tight')
-                    plt.close(fig)
+
                 csva.save_to_csv(summary_csv_path, data=summary_dict)
 
-            # Compare per-run mean absolute errors across models and folds.
+                # Plot one box for each fold, showing this model's run errors.
+                fig, ax = plt.subplots(
+                    figsize=(max(9, 1.2 * self.no_of_folds), 6)
+                )
+                boxplot = ax.boxplot(
+                    fold_run_errors,
+                    tick_labels=[
+                        f'Fold {fold_id}'
+                        for fold_id in range(1, self.no_of_folds + 1)
+                    ],
+                    whis=(2.5, 97.5),
+                    notch=True,
+                    patch_artist=True,
+                    showfliers=False,
+                )
+                boxplot_color = plt.get_cmap('tab10')(
+                    MODEL_NAMES.index(model_name)
+                )
+                for box in boxplot['boxes']:
+                    box.set_facecolor(boxplot_color)
+                    box.set_alpha(0.45)
+
+                ax.set_xlabel('Fold')
+                ax.set_ylabel('Mean Absolute Prediction Error per Run')
+                ax.set_title(
+                    f'{self.instability_type} - {model_name} - 95% '
+                    f'Prediction Error Across Folds - {eval_name}'
+                )
+                ax.autoscale(axis='y', tight=True)
+                fig.tight_layout()
+                plot_path = (
+                    f'{pe_dir}/{metric_name}_{model_name}_'
+                    f'{self.instability_type}_{eval_name}_'
+                    'Across_Folds_Boxplot.png'
+                )
+                fig.savefig(plot_path, dpi=300, bbox_inches='tight')
+                plt.close(fig)
+                print()
+
+            # Compare all models within each fold in a By_Evaluation summary.
             comparison_dir = f'{self.metrics_dir}/{metric_name}/By_Evaluation'
             dir.create_nested(comparison_dir)
             fold_ids = list(fold_model_errors)
@@ -726,12 +801,15 @@ class PostMetrics:
             model_errors = []
 
             for fold_id in fold_ids:
-                errors_by_model = fold_model_errors[fold_id]
                 for model_index, model_name in enumerate(MODEL_NAMES):
-                    model_errors.append(errors_by_model[model_name])
+                    model_errors.append(
+                        fold_model_errors[fold_id][model_name]
+                    )
                     box_positions.append(fold_id + model_offsets[model_index])
 
-            fig, ax = plt.subplots(figsize=(max(10, 2.4 * len(fold_ids)), 6))
+            fig, ax = plt.subplots(
+                figsize=(max(10, 2.4 * len(fold_ids)), 6)
+            )
             boxplot = ax.boxplot(
                 model_errors,
                 positions=box_positions,
@@ -741,11 +819,13 @@ class PostMetrics:
                 showfliers=False,
             )
             colors = plt.get_cmap('tab10')
-            for i, box in enumerate(boxplot['boxes']):
-                box.set_facecolor(colors(i % len(MODEL_NAMES)))
+            for index, box in enumerate(boxplot['boxes']):
+                box.set_facecolor(colors(index % len(MODEL_NAMES)))
                 box.set_alpha(0.45)
 
-            ax.set_xticks(fold_ids, [f'Fold {fold_id}' for fold_id in fold_ids])
+            ax.set_xticks(
+                fold_ids, [f'Fold {fold_id}' for fold_id in fold_ids]
+            )
             ax.set_xlabel('Fold')
             ax.set_ylabel('Mean Absolute Prediction Error per Run')
             ax.set_title(
@@ -754,8 +834,12 @@ class PostMetrics:
             )
             ax.legend(
                 handles=[
-                    Patch(facecolor=colors(i), alpha=0.45, label=model_name)
-                    for i, model_name in enumerate(MODEL_NAMES)
+                    Patch(
+                        facecolor=colors(index),
+                        alpha=0.45,
+                        label=model_name,
+                    )
+                    for index, model_name in enumerate(MODEL_NAMES)
                 ],
                 title='Model',
             )
@@ -767,8 +851,7 @@ class PostMetrics:
             )
             fig.savefig(plot_path, dpi=300, bbox_inches='tight')
             plt.close(fig)
-            print()
-                
+
     # Instability metric: run predictions relative to a reference prediction.
     def mean_absolute_prediction_error(self):
         print('[Metric] Mean Absolute Prediction Error (MAPE)')
