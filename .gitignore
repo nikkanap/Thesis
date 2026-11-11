@@ -211,6 +211,8 @@ __marimo__/
 !*/Manuscript.tex
 !*/Manuscript.pdf
 
+Final_Manuscript/source/*.aux
+
 src/predictions/
 src/images/
 src/metrics/
