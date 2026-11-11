@@ -207,11 +207,28 @@ marimo/_lsp/
 __marimo__/
 
 # ===== THESIS FILES =====
-*/Manuscript.*
-!*/Manuscript.tex
-!*/Manuscript.pdf
 
-Final_Manuscript/source/*.aux
+# LaTeX auxiliary files
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.blg
+
+# LaTeX build files
+*.dvi
+*.ps
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
 
 src/predictions/
 src/images/
