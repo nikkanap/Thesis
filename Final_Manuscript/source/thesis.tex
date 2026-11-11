@@ -2,6 +2,7 @@
 % UG Thesis of Nikka Angela Naputo
 % Date Defended: N/A
 % ------------------------------------------------------------------------
+\hbadness=100000
 \documentclass[letterpaper,12pt]{report}
 \usepackage[centertags]{amsmath}
 \usepackage{amsfonts}
@@ -12,15 +13,44 @@
 \usepackage{UPCSTHESIS} %This loads the UP Computer Science Thesis Package
 \usepackage{UPCSINC1}
 \usepackage[active]{LTX}
-\usepackage{subfigure}
+\usepackage{subcaption}
 \usepackage{listings}
 \usepackage{array}
 \usepackage{graphicx}
+\usepackage{tabto}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{multicol}
+\graphicspath{{../../Current Manuscript/}}
 %\usepackage{float}
 \usepackage{url}
 \usepackage{lscape}
 
 \usepackage{fancyhdr}
+
+% Keep UPCSTHESIS single-spaced floats while supplying the color box wrapper
+% expected by current LaTeX's \\@endfloatbox.
+\makeatletter
+\def\@xfloat#1[#2]{\ifhmode \@bsphack\@floatpenalty -\@Mii\else
+   \@floatpenalty-\@Miii\fi\def\@captype{#1}\ifinner
+      \@parmoderr\@floatpenalty\z@
+    \else\@next\@currbox\@freelist{\@tempcnta\csname ftype@#1\endcsname
+       \multiply\@tempcnta\@xxxii\advance\@tempcnta\sixt@@n
+       \@tfor \@tempa :=#2\do
+                {\if\@tempa h\advance\@tempcnta \@ne\fi
+                 \if\@tempa t\advance\@tempcnta \tw@\fi
+                 \if\@tempa b\advance\@tempcnta 4\relax\fi
+                 \if\@tempa p\advance\@tempcnta 8\relax\fi
+         }\global\count\@currbox\@tempcnta}\@fltovf\fi
+    \global\setbox\@currbox\color@vbox\vbox\bgroup
+    \def\baselinestretch{1}\@normalsize
+    \boxmaxdepth\z@
+    \hsize\columnwidth \@parboxrestore}
+\makeatother
 
 \fancyhf{} % clear all header and footer fields
 \fancyhead[R]{\thepage}
@@ -46,6 +76,7 @@
 %% Now actually use the newly defined style.
 \urlstyle{leo}
 
+\usepackage{hyperref}
 
 \hfuzz2pt
 \newlength{\defbaselineskip}
@@ -160,6 +191,7 @@
 \include{chapter3} %methodology
 \include{chapter4} %results and discussion
 \include{chapter5} %conclusions and recommendations
+\include{chapter6} %schedule of activities
 \include{appendix}
 
 % ------------------------------------------------------------------------

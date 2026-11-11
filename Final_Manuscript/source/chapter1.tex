@@ -1,45 +1,185 @@
-\chapter{Introduction}\label{chap:intro} 
+\chapter{Introduction}\label{chap:intro}
+Recidivism refers to a person's relapse into criminal behavior, often after sanctions or intervention for a previous crime~\cite{nijrecidivism}. As such, assessing recidivism risk among offenders is important in identifying the risk factors that need to be addressed to prevent reoffending~\cite{bonta2007risk, duwe2017out}. Machine learning (ML) models have been explored for recidivism risk prediction (RRP) because of their efficiency, scalability, and ability to detect complex patterns and relationships. COMPAS~\cite{northpointe2015practitioner} and MnSTARR~\cite{duwe2014development} are actuarial risk-assessment instruments that use prediction models. Other ML approaches explored for RRP include random forests, support vector machines (SVMs), boosting, and neural networks (NNs), which can capture complex, non-linear relationships in recidivism data~\cite{duwe2017out}.
 
-\textit{\textbf{Related resource:} To help you construct this Chapter, you may refer to Section 6.2.1 (\textit{Your Introduction}) of Chapter 6, \textit{Thesis It! Best practices \& misadventures in starting research}.)}
+Algorithmic risk-assessment instruments have also been considered in sentencing. COMPAS, for example, was included in Eric Loomis`s presentence investigation and considered at sentencing in 2013~\cite{loomis2016}; the criminogenic-needs portion of a COMPAS report was discussed at Jordan Samsa`s sentencing in 2014~\cite{samsa2014}. Concerns regarding fairness in COMPAS`s use have also emerged. In 2016, ProPublica published a report claiming their analysis on the racial fairness of COMPAS found it to be more likely to misclassify black defendants as higher risk and white defendants as lower risk~\cite{propublica2016analysis}. The report garnered criticism for its choice of evaluation metrics, particularly its focus on error rates without considering the differences in recidivism rates across the racial groups. By using alternative metrics such as predictive parity and AUC, the critics found similar levels of predictive performance between Black and White defendants, suggesting that different fairness definitions can lead to differing interpretations of bias~\cite{dieterich2016compas, corbett2017algorithmic, flores2016false}. These debates concern how decisions and errors are distributed across groups; a related but distinct question is whether the same individual's predictions remain consistent when the training data or training conditions change. \\
 
-\section{Background of the Study}
-This section provides the research landscape to which your intended research contributes to. Either in chronological or thematic manner, briefly summarize a set of the most significant problems, solutions, and results thereof that is found in literature that eventually led to your Research Problem. This should justify the need to conduct your research. Avoid detailing out specific definitions of terminologies in literature, rather, focus more on emphasizing and briefly stating the context of the most important terminologies of YOUR own reearch. Nevertheless, make sure that any inconsistent and/or contradicting definitions of these terminologies are resolved in Section \ref{sec:BasicDefns}.
+Predictive inconsistency is a less explored aspect within the literature of machine learning recidivism risk prediction (ML-RRP) as most studies either focus on measuring a model's predictive performance~\cite{duwe2017out, travaini2022machine, tollenaar2013method} or fairness~\cite{tolan2019machine, dressel2018accuracy, ngo2018traditional}. Predictive inconsistency refers to an individual being given varied risk scores due to different, yet equally justifiable technical decisions during model development~\cite{greene2022forks}. This score variability is related to model instability, the formal term used in ML literature referring to multiple models of the same structure producing different predictions on the same individual. A model that is considered unstable undermines its reliability as its predictions cannot be fully trusted~\cite{riley2023stability}, and this becomes particularly critical in risk-sensitive situations where inconsistent predictions could lead to catastrophic outcomes such as harm to humans, major economic loss~\cite{zhang2024reliability}, or in the case of assessing recidivism risk, unfair legal consequences for defendants~\cite{greene2022forks}. \\
 
-Moreover, briefly state your research objectives and a short summary of your main results therein inside this section. Relate how these results solve your research problem and how they compare with the results in literature. This should emphasize that your study indeed provides a reasonable and/or competitive edge amongst the literatures in your chosen area of study.
+The factors that cause model instability include small perturbations in the training data or nondeterministic factors that affect a model during it's learning process~\cite{riley2023stability, lopez2022instability}, which this paper distinguishes into two types respectively: dataset instability and stochastic instability.
 
-Lastly, provide a snapshot of the structure of your manuscript. That is, in a few sentences, state the important contents for each of the chapters of your manuscript.
+Though prior studies on ML-RRP often examine these models' performance and fairness, comparatively little attention has been given to exploring their instability as existing literature either do broad conceptual analyses on the factors that cause predictive inconsistency~\cite{greene2022forks}, or have only studied the instability of actuarial tools used in RRP~\cite{helmus2015stability}, not models. Moreover, as these models continue to be used for sentencing decisions, their predictions carry profound and potentially detrimental impact on a defendant's legal status and freedom~\cite{van2022predicting}. \\
 
-\section{Basic Definitions and Notations}\label{sec:BasicDefns}
-State in this section the well-known terminologies and definitions in the domain of your study. Note that you need to resolve name inconsistencies across all your cited definitions -- relating this resolution as to how you define/use them in the context of your research.
+Addressing this gap is important because instability can make an individual's risk assessment depend on the training sample or stochastic training conditions, potentially affecting decisions regarding a defendant's liberty. This study provides an empirical analysis of dataset and stochastic instability in binary classification models trained for recidivism risk prediction using the COMPAS dataset, which is a processed version of the Broward County recidivism data also examined by ProPublica\cite{propublica2016analysis}. Through k-folded splits with bootstrap resampling for dataset instability and repeated training with different random seeds for stochastic instability, it studies different levels of instability, and contextualizes the findings with performance, fairness, and reliability metrics. It also synthesizes these results with model structure and feature contributions for selected cases to characterize how measured instability relates to the broader concern of predictive inconsistency. In doing so, the study extends instability research in recidivism risk assessment from conceptual discussions and traditional actuarial tools to empirical analysis of ML classifiers.
+\newpage
 
-You can also state here the names and their abbreviations in literature and in your study.
+% ----1.1 BACKGROUND OF THE STUDY
+\subsection{Background of the Study}
+\subsubsection{Recidivism Risk Assessment}
+\tabto{2em} Recidivism refers to a person's relapse into criminal behavior, often after sanctions or intervention for a previous crime~\cite{nijrecidivism}. Studies commonly measure it through outcomes such as rearrest, reconviction, or return to incarceration within a specified follow-up period, and these measures capture different justice-system outcomes~\cite{nijrecidivism}. Recidivism risk assessment uses statistical or algorithmic tools to estimate the likelihood of reoffending~\cite{ozkan2017predicting}. These tools help judges, administrators, and correctional officers make informed decisions about a defendant with regard to pretrial detention, sentencing, and inmate placement~\cite{corbett2017algorithmic}.
 
-\section{Problem Statement}\label{sec:ResearchQ}
-In this section, provide the definition and specification of your research problem. It is assumed that the set of research problems presented in this section has already been presented and successfully defended in CMSC 199.1. This is to guarantee that your target problems stated in this section are well-justified and feasible within the timeline of our course.
-
-\ \\
-\noindent
-Briefly speaking, this section provides the following definitions and/or specifications:
-
+% ✅ Talks about the four generations of risk assessment tools
+\textbf{There are four generations of risk assessment tools:}
 \begin{enumerate}
-\item a (formal) definition of your set of research problems,
-\item the nature of your problem, e.g. hardness, variant to an existing problem, hybrid to a set of known problems, etc.,
-\item a gap, which when addressed, has a theoretical and/or practical value to the scientific community and/or society
+ \item \textbf{First Generation (before the 1950s):} Offender risk assessment relied mainly on subjective, unstructured professional judgment by correctional staff and clinicians~\cite{duwe2017out,bonta2007risk,ozkan2017predicting}.
+ \item \textbf{Second Generation (emerging in the 1970s):} Actuarial methods for predicting recidivism existed as early as the late 1920s, but the shift from clinical judgment to second-generation instruments occurred in the 1970s. These statistically developed tools relied mostly on static factors, particularly criminal history~\cite{duwe2017out,bonta2007risk}.
+ \item \textbf{Third Generation:} These instruments retained static factors while adding dynamic risk factors, or criminogenic needs, that can change over time and can be targeted through intervention. Examples include current employment, substance use, and relationships with criminal peers~\cite{duwe2017out,bonta2007risk}.
+ \item \textbf{Fourth Generation:} These instruments extend assessment into case management by integrating risk and needs assessment with intervention and monitoring. They may be administered repeatedly from intake through case closure and are designed to better incorporate protective factors into assessment and planning~\cite{duwe2017out,bonta2007risk}.
 \end{enumerate}
 
+Alongside the evolution of risk-assessment instruments, researchers have explored different methods for generating recidivism risk predictions, including machine learning~\cite{duwe2017out}.\@
 
-\section{Aim of the Work}
-State here your research objectives, their scope, and limitations. You can also provide here a discussion of the significance of your research. Note that the contents of this section is also assumed to have been approved in CMSC 199.1.
+% ✅ Definition of ML and its two main types
+\subsubsection{Machine Learning}
+Machine Learning (ML) is a branch of artificial intelligence that focuses on algorithms capable of learning patterns from data without explicit programming~\cite{duwe2017out}. Two common learning approaches are supervised and unsupervised learning~\cite{duwe2017out}.
 
-\section{Theoretical and Conceptual Framework}
-Provide the theoretical and conceptual framework(TCF) of your research. This section provides a bird's eyeview of the reused, adopted, and/or extended concepts, methodologies, standards, and best practices in literature that are used in building your entire methodology and related protocols in your own research. Furthermore, it should also emphasize/state the new concepts, methodologies, and practices which you introduce in your research, if there are any. These may be considered as novel relative to the existing pool of knowledge and practices in literature.
+Supervised learning models are trained using labeled data with known outcomes and are used to generate predictions. In recidivism research, supervised learning methods have been used to estimate recidivism risk from offender data~\cite{duwe2017out}. In criminal justice, these risk estimates can inform supervision and intervention planning. Under the risk-need-responsivity model, more intensive services are generally directed toward higher-risk individuals, while interventions target criminogenic needs~\cite{bonta2007risk,duwe2017out}.
 
-It is recommended that you present your TCF in a diagrammatic form, along with a set of discussions to help elucidate the merging of your own work and those you adopt from literature.
+In contrast, unsupervised learning models are trained without a labeled outcome measure. They describe associations and patterns among input variables rather than predicting a target~\cite{duwe2017out}. In a recidivism study, Cavus et al.\ combined k-means clustering with neural-network prediction: clustering identified groups of offenders with similar profiles, and group-specific neural networks estimated recidivism risk within each group~\cite{cavus2025transparent}.
 
-Note that the TCF emphasizes the \textit{WHATs}(i.e. reused/adopted/extended/new concepts, techniques, and best practices), not the {HOWs}, in solving/addressing your research problems. The latter is contained in your Methodology. It goes without saying that the TCF is the bridge between your set of objectives and its eventual step-by-step process of achieving these objectives as stated in your Methodology.
+% ✅ ML models used in RRP
+\subsubsection{Machine Learning For Recidivism Risk Prediction}
+Since the 1990s, machine-learning methods have been explored for recidivism risk prediction (RRP)~\cite{duwe2017out}. COMPAS~\cite{northpointe2015practitioner} and MnSTARR~\cite{duwe2014development} are actuarial risk-assessment instruments that use prediction models.
 
+COMPAS was first developed in 1998 and includes models for general and violent recidivism risk~\cite{northpointe2015practitioner}. Its modules are used in pretrial and correctional settings to inform decisions about placement, supervision, and case management~\cite{northpointe2015practitioner}. COMPAS has also been considered in sentencing. In Eric Loomis`s 2013 sentencing, his PSI included COMPAS scores that placed him in the high-risk range; the Wisconsin Supreme Court later noted that COMPAS was not developed for sentencing and required safeguards when courts consider it~\cite{loomis2016}. In State v. Samsa, the sentencing court discussed the COMPAS criminogenic-needs section but rejected the instrument`s low-risk finding and the probation recommendation~\cite{samsa2014}.
 
+MnSTARR was developed by Duwe in 2014 using multiple logistic regression to predict several types of recidivism among Minnesota prisoners; its formula shows which predictors are included and how each contributes to the predicted risk~\cite{duwe2014development}.
 
+Separately from these assessment instruments, researchers have evaluated statistical and machine-learning methods for RRP, including logistic regression, random forests, boosting methods, and support vector machines~\cite{duwe2017out,ozkan2017predicting,travaini2022machine}.
 
+% ✅ Model Descriptions, Definitions, and Formulas
+\begin{enumerate}
+ \item \textbf{Logistic Regression} \\
+  Logistic Regression (LR) is a statistical classification model that estimates the probability of an outcome from a linear combination of input features. It is widely used as a baseline in recidivism risk prediction because its coefficients offer a relatively direct way to interpret how features relate to the outcome~\cite{travaini2022machine}. Logistic regression was also used in developing the Minnesota Screening Tool Assessing Recidivism Risk (MnSTARR)~\cite{duwe2014development}.
 
+  For a binary outcome, the model represents the log-odds of the positive outcome as a linear function of the features:
+  \[
+  \log\!\left(\frac{P(Y_i=1\mid\mathbf{x}_i)}{1-P(Y_i=1\mid\mathbf{x}_i)}\right)
+  = b_0+\sum_{j=1}^{p}b_jx_{ij}.
+  \]
+  Applying the inverse logit, or sigmoid, function gives the positive-class probability:
+  \[
+  \hat{p}_i=P(Y_i=1\mid\mathbf{x}_i)
+  =\frac{1}{1+\exp\!\left[-\left(b_0+\sum_{j=1}^{p}b_jx_{ij}\right)\right]}.
+  \]
+  Here, $\mathbf{x}_i$ is the feature vector for instance $i$, $x_{ij}$ is feature $j$, $b_j$ is its coefficient, and $b_0$ is the intercept. A coefficient $b_j$ gives the change in log-odds associated with a one-unit increase in feature $j$, holding other features fixed; equivalently, the odds are multiplied by $e^{b_j}$. The resulting probability can be assigned to a class using a decision threshold.
+
+ \item \textbf{Random Forest}\\
+  Random Forest (RF) is an ensemble of decision trees. It builds trees using bootstrap samples of the training data and considers randomly selected subsets of features when splitting nodes. These sources of randomness make the trees less alike; combining their predictions can reduce the variance of an individual tree~\cite{kovalchuk2023prediction}. Random forests have been applied to recidivism risk prediction and are among the commonly examined models in this literature~\cite{travaini2022machine}.
+
+  For classification, the forest can average the class probabilities estimated by its $B$ trees and select the class with the largest average:
+  \[
+  \hat{P}(Y_i=k\mid\mathbf{x}_i)=\frac{1}{B}\sum_{b=1}^{B}\hat{P}_b(Y_i=k\mid\mathbf{x}_i),
+  \qquad
+  \hat{y}_i=\underset{k\in\{0,1\}}{\arg\max}\;\hat{P}(Y_i=k\mid\mathbf{x}_i).
+  \]
+  Here, $\hat{P}_b(Y_i=k\mid\mathbf{x}_i)$ is the probability assigned to class $k$ by tree $b$. This probability-averaging description distinguishes the forest's prediction from majority voting over hard class labels.
+
+ \item \textbf{XGBoost}\\
+  XGBoost is a gradient-boosted decision tree method. It builds an additive ensemble sequentially: each new tree is chosen to improve the objective given the predictions of the trees already added. This is often described informally as correcting previous errors; more generally, the improvement is guided by gradient information from the chosen loss function. XGBoost has been studied for recidivism prediction, including work using it to forecast recidivism and as part of a winning solution to the National Institute of Justice forecasting challenge~\cite{won2019recidivism,rajendran2021predicting,han2022xgboost}.
+
+  For binary classification, the trees produce an additive raw score, which is transformed into a probability by the sigmoid function:
+  \[
+  F(\mathbf{x}_i)=b_0+\sum_{t=1}^{T}f_t(\mathbf{x}_i),
+  \qquad
+  \hat{p}_i=P(Y_i=1\mid\mathbf{x}_i)=\frac{1}{1+e^{-F(\mathbf{x}_i)}}.
+  \]
+  Here, $f_t$ is the score produced by tree $t$, $T$ is the number of trees, and $b_0$ is an initial score. The training objective combines prediction loss with a penalty on tree complexity:
+  \[
+  \mathcal{L}=\sum_{i=1}^{n}\ell(y_i,\hat{p}_i)+\sum_{t=1}^{T}\Omega(f_t),
+  \]
+  where $\ell$ is the binary logistic loss, $\ell(y_i,\hat{p}_i)=-y_i\log\hat{p}_i-(1-y_i)\log(1-\hat{p}_i)$, and $\Omega$ penalizes tree complexity. A common tree penalty is
+  \[
+  \Omega(f_t)=\gamma J_t+\frac{\lambda}{2}\sum_{j=1}^{J_t}w_{tj}^{2},
+  \]
+  where $J_t$ is the number of leaves in tree $t$, $w_{tj}$ is the score assigned to leaf $j$, and $\gamma$ and $\lambda$ control the penalties. Each new tree is added to reduce this regularized objective, so the final score is an additive sum of tree outputs rather than a vote among trees.
+
+ \item \textbf{Linear Support Vector Machines (SVMs)}\\
+  Support Vector Machines (SVMs) are classification models that seek a decision boundary with a large margin between classes. SVMs have been examined in recidivism risk prediction alongside other supervised learning methods~\cite{duwe2017out,tolan2019machine,ozkan2017predicting}. A linear SVM uses a linear boundary in the feature space; nonlinear SVMs can represent more complex boundaries through other formulations~\cite{tollenaar2013method,duwe2017out,dressel2018accuracy}. Only linear SVMs are discussed here.
+
+  With labels encoded as $y_i\in\{-1,+1\}$, the linear SVM decision function and predicted class are
+  \[
+  f(\mathbf{x}_i)=\mathbf{w}^{\mathsf T}\mathbf{x}_i+b,
+  \qquad
+  \hat{y}_i=\operatorname{sign}\!\left(f(\mathbf{x}_i)\right),
+  \]
+  where $\mathbf{w}$ determines the boundary's orientation and $b$ its offset. A common soft-margin formulation is
+  \[
+  \min_{\mathbf{w},b,\boldsymbol{\xi}}\quad
+  \frac{1}{2}\|\mathbf{w}\|_2^2+C\sum_{i=1}^{n}\xi_i
+  \quad\text{subject to}\quad
+  y_i(\mathbf{w}^{\mathsf T}\mathbf{x}_i+b)\geq 1-\xi_i,\quad \xi_i\geq0.
+  \]
+  The slack variables $\xi_i$ allow points to fall within the margin or be misclassified; $C$ controls the trade-off between a wide margin and violations. An SVM's decision function is a signed score rather than a probability, so probability estimates require a separate calibration procedure.
+
+ \item \textbf{Multilayer Perceptron (MLP)}\\
+  A Multilayer Perceptron (MLP) is a feedforward neural network in which each layer transforms the outputs of the previous layer. Its learned weights and nonlinear activation functions allow it to represent nonlinear relationships among input features. Neural networks, including MLPs, have been evaluated in recidivism risk prediction alongside other supervised learning methods~\cite{duwe2017out,travaini2022machine}.
+
+  The transformation at hidden layer $\ell$ is
+  \[
+  \mathbf{h}_i^{(0)}=\mathbf{x}_i,
+  \qquad
+  \mathbf{h}_i^{(\ell)}=\phi^{(\ell)}\!\left(W^{(\ell)}\mathbf{h}_i^{(\ell-1)}+\mathbf{b}^{(\ell)}\right),
+  \quad \ell=1,\ldots,L,
+  \]
+  where $\mathbf{x}_i$ is the input vector, $W^{(\ell)}$ and $\mathbf{b}^{(\ell)}$ are the weights and biases for layer $\ell$, and $\phi^{(\ell)}$ is its activation function. For binary classification, the output layer maps the final hidden representation to a probability:
+  \[
+  \hat{p}_i=P(Y_i=1\mid\mathbf{x}_i)
+  =\sigma\!\left(\mathbf{w}_{o}^{\mathsf T}\mathbf{h}_i^{(L)}+b_o\right),
+  \qquad \sigma(z)=\frac{1}{1+e^{-z}}.
+  \]
+  The model's weights and biases are learned by minimizing a prediction loss, commonly binary cross-entropy, using gradients computed through backpropagation. A decision threshold can then convert the predicted probability into a class label. Compared with LR's single linear predictor, hidden layers with nonlinear activations can represent more complex feature relationships, though their learned parameters are less directly interpretable.
+\end{enumerate}
+
+% ✅ Concerns in ML used in RRP
+\subsubsection{Concerns in Machine Learning-Based Risk Assessment}
+With the increasing use of ML models in criminal justice decision-making, several concerns have been raised regarding their application.
+
+One major concern involves fairness. In 2016, ProPublica published an analysis of the COMPAS risk assessment tool, reporting that it was more likely to misclassify Black defendants as higher risk and White defendants as lower risk~\cite{propublica2016analysis}. The report garnered criticism from both Northpointe and other researchers for its choice of evaluation metrics, particularly its focus on error rates without considering the differences in recidivism rates across the racial groups. By using alternative metrics such as predictive parity and AUC, the critics found similar levels of predictive performance between Black and White defendants, suggesting that different fairness definitions can lead to differing interpretations of bias~\cite{dieterich2016compas, corbett2017algorithmic, flores2016false}. Fairness-constrained decision rules may apply group-specific thresholds to risk scores, allowing defendants with the same score to receive different decisions based on group membership~\cite{corbett2017algorithmic}.
+
+Predictive inconsistency is a less extensively explored concern within the ML-RRP literature as most studies focus on measuring predictive performance~\cite{duwe2017out, travaini2022machine, tollenaar2013method} and fairness~\cite{ tolan2019machine, dressel2018accuracy,ngo2018traditional}. Predictive inconsistency refers to the variability in risk scores assigned to the same individual due to different, yet equally justifiable, technical decisions made during model development~\cite{greene2022forks}. This variability is closely related to model instability, where models with the same structure may produce different predictions for the same individual~\cite{greene2022forks}.
+
+\subsubsection{Instability in Machine Learning}
+Instability in ML refers to the sensitivity of a model's predictions to small perturbations in its training data~\cite{sun2015stability}. This study considers two sources of instability. Dataset instability refers to changes in predictions when the training data are perturbed, for example by drawing different samples from the same population~\cite{riley2023stability}. Stochastic instability arises from randomness in the training process, including random initialization and minibatch sampling, and can produce different predictions across repeated runs~\cite{lopez2022instability}. Setting a random seed can control some of these pseudorandom choices, although it may not eliminate every source of nondeterminism~\cite{lopez2022instability}.
+
+Instability can make a model's predictions less dependable~\cite{riley2023stability}. Reliability is especially important in risk-sensitive applications, where errors in individual predictions may carry high costs~\cite{zhang2024reliability}. In criminal justice, model instability is relevant to predictive inconsistency: Greene et al. show that different, conceptually justified technical choices can produce different risk scores for the same individual, raising concerns about the legitimacy of risk assessment tools and the decisions informed by them~\cite{greene2022forks}.
+
+% ✅ ----2. RELATED WORKS----
+
+\section{Statement of the Problem}
+ML models are increasingly used in RRP to support decision-making processes within the criminal justice system, particularly in assessing a defendant's risk of reoffending. While numerous studies have focused on evaluating the predictive performance and fairness of these models, comparatively limited attention has been given to their stability. Model instability, which refers to the variability of predictions under small changes in training data or stochastic processes, may result in different predictions for the same individual across model runs or different modeling conditions. This phenomenon is closely related to the broad concept of predictive inconsistency, where equally valid modeling choices can yield divergent outcomes. In high-stakes domains such as criminal justice, such inconsistencies raise concerns regarding the reliability and trustworthiness of algorithmic risk assessments, as they may influence decisions that affect a defendant's personal freedom and legal status.
+
+Although prior research has examined instability in traditional actuarial risk assessment tools and conceptually explored the modeling choices that can lead to predictive inconsistency, empirical evidence on instability in ML-based RRP models remains limited. It is therefore unclear how much predictions vary under training-data perturbations and stochastic training conditions, how this variability differs across model types and prediction dimensions such as scores, classifications, and rankings, and how it relates to predictive performance, fairness, and reliability.
+
+This study addresses these gaps by assessing dataset and stochastic instability across classification models for RRP.\@ It compares instability across models and prediction dimensions, evaluates performance, fairness, and reliability alongside instability, and synthesizes these results with model structure and SHAP feature contributions for selected cases to characterize patterns of predictive inconsistency.
+
+% ✅ General Objective and Specific Objectives
+\section{Objectives of the Study}
+\subsection{General Objective} Evaluate dataset and stochastic instability  in classification models for recidivism risk prediction alongside its performance, fairness, and reliability, and feature contribution.
+\subsection{Specific Objectives}
+\begin{enumerate}
+ \item Assess dataset instability using bootstrap samples within K-fold training partitions.
+ \item Assess stochastic instability by retraining models with different random seeds across K-fold training partitions.
+ \item Compare instability across the selected models and evaluate performance, fairness, and reliability using validation and test predictions.
+ \item Synthesize dataset and stochastic instability, performance, fairness, reliability, model structure, and selected-case SHAP findings to explain patterns of predictive inconsistency.
+\end{enumerate}
+
+\section{Significance of the Study}
+This study contributes to the growing body of research on ML-RRP by addressing a relatively underexplored aspect: model instability. While prior studies have largely focused on evaluating model predictive performance and fairness, this research focuses on model instability, which is closely related to both predictive inconsistency and reliability. Studying it highly significant within a high\-stakes domain such as criminal justice where model outputs may influence legal decisions and defendant outcomes.
+
+By empirically analyzing both dataset instability and stochastic instability across multiple classification models, this study provides a deeper understanding of how and why prediction variability occurs. The findings offer insights into the extent to which different models produce inconsistent predictions for the same defendant, highlighting potential risks in their deployment. This contributes to more informed model selection and evaluation practices beyond traditional performance metrics.
+
+Furthermore, the integration of instability, performance, and reliability metrics, including individual-level reliability assessment, advances current evaluation frameworks by demonstrating that high predictive accuracy does not necessarily imply consistent or trustworthy predictions. This is particularly valuable for researchers and practitioners seeking to develop more robust and dependable ML systems for RRP.
+
+The study also benefits policymakers and stakeholders in the criminal justice system as it raises awareness of the potential consequences of relying on unstable predictive models. SHAP analysis provides feature contributions for selected validation and test defendants, helping show how model features influence their predictions.
+
+Ultimately, this study fills a critical gap in the literature by linking instability with predictive performance, fairness, and reliability in RRP models, promoting a more thorough approach to evaluating ML systems in high-risk applications.
+
+\section{Scope and Limitations}
+This study focuses on two forms of empirical evaluation of model instability through controlled perturbations of the training data and stochastic initialization via random seed. It does not intend to minimize dataset or stochastic instability, nor does it seek to optimize predictive performance, fairness, or reliability. Instead, it evaluates and explains how prediction variability occurs under these controlled perturbations. The analysis measures predictive performance, fairness, reliability, and instability across multiple dimensions such as predicted scores, ranking of individuals, and classification outcomes.
+
+The study is limited to five selected classification models to provide a controlled comparison of prediction variability. The MLP is included as a two-hidden-layer feed-forward neural network; larger or specialized deep-learning architectures and multiclass models are outside the scope of the analysis. The models considered are logistic regression, random forest, LinearSVC, XGBoost, and MLP.
+
+The dataset used in this study is limited to the COMPAS recidivism dataset, specifically the version in HuggingFace, due to its availability, preprocessing suitability, and sufficient sample size for repeated experimentation. As a result, the findings may not generalize to other datasets or domains with different characteristics.
+
+This study assumes that the dataset is properly preprocessed by iModels and that model configurations are correctly implemented. It does not account for external factors such as data quality issues, feature engineering variations, or real-world deployment conditions. The induced-randomness onconfiguration also changes the Logistic Regression solver, LinearSVC's dual setting, and XGBoost's row and feature sampling. In stochastic-instability experiments, differences between configurations therefore reflect seed variation under different model settings and cannot be attributed to seed changes alone. In dataset-instability experiments, the fixed seed is held constant across configurations, so differences reflect the model settings under bootstrap resampling. Random-state sensitivity differs across estimators and may be absent for some model-setting combinations. Additionally, while multiple instability metrics are used, they capture different aspects of variability and do not constitute a single unified measure of model instability.
 

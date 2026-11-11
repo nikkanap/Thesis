@@ -1,2 +1,151 @@
-\chapter{Results and Discussion}
-This chapter is an exposition of the breadth and depth of your theoretical and experimental results in applying your proposed methodology to your target set of input instances of your problem. 
+\chapter{Results and Discussion}\label{chap:results}
+The results compare the five models under dataset and stochastic instability, with induced-randomness off and on in each experiment. Dataset instability uses 100 bootstrap fits per fold; stochastic instability uses ten seed-based fits per fold. The summary figures report the means of ten fold-level test summaries. The fixed test set is evaluated by every fold model, so the test-fold summaries are repeated evaluations of the same cases rather than independent test samples. Validation summaries are considered alongside the test results.
+
+The two saved configurations differ in some model settings as well as in their random-state behavior. Induced-randomness on uses Logistic Regression's \texttt{saga} solver, sets LinearSVC to \texttt{dual=True}, and enables row and feature subsampling in XGBoost. Random Forest and MLP retain their random procedures in both configurations. Therefore, comparisons between induced-randomness off and on describe the configured pipelines; they do not isolate the causal effect of random seeds alone.
+
+\subsection{Dataset Instability}
+The bootstrap results begin with a clear separation between models whose individual scores move only slightly when the training sample changes and models whose scores move much more. Test-set run-to-reference MAPE was 0.0204 for LR and 0.0200 for LSVC with induced-randomness off; with induced-randomness on, the corresponding values were 0.0204 and 0.0201. XGB was intermediate at 0.0425 off and 0.0450 on. RF and MLP were higher at 0.1113 and 0.1255 in both configurations. The defendant prediction deviations tell the same story: off/on means were 0.0256/0.0256 for LR, 0.0250/0.0251 for LSVC, 0.0507/0.0510 for XGB, 0.1318/0.1318 for RF, and 0.1471/0.1471 for MLP. Mean central 95\% run-range widths followed the same paired pattern: 0.0967/0.0967, 0.0944/0.0947, 0.1900/0.1911, 0.4659/0.4659, and 0.5114/0.5114, respectively. The validation summaries preserved this ordering, with run-to-reference MAPE near 0.02 for LR and LSVC, 0.04 for XGB, and 0.11--0.13 for RF and MLP.
+
+This contrast makes the first part of the study's story visible: the same bootstrap procedure does not produce the same degree of individual prediction movement for every model. The on/off differences are small compared with the gaps between models, especially for RF and MLP.\@ This pattern corresponds with work showing that small data perturbations can change individual predictions even when broader model behavior appears steady, including the bootstrap-based stability framework of Riley and Collins~\cite{riley2023stability}. Sun's distinction between score or decision-boundary movement and classification instability also helps explain why the measures below need to be read together~\cite{sun2015stability}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Results_Figures/dataset_instability_summary.png}
+\caption{Dataset-instability test summaries for the five models under induced-randomness off and on. The panels show run-to-reference MAPE, mean defendant-level prediction SD, mean central 95\% run-range width, CII, Top-10\% Jaccard similarity, and the run-level mean absolute prediction error percentile range. Bars summarize ten fold means; whiskers show SD across folds. The same fixed test cases are reused across folds.}
+\label{fig:dataset-instability-summary}
+\end{figure}
+
+The score movement has different consequences at the label and ranking levels. Dataset CII was 0.0366 for LR, 0.0362--0.0363 for LSVC, 0.0662--0.0685 for XGB, 0.1518 for RF, and 0.1584 for MLP.\@ The corresponding test Top-10\% Jaccard similarities were about 0.846 for LR, 0.849--0.851 for LSVC, 0.576--0.577 for XGB, 0.337 for RF, and 0.445 for MLP. Thus, LR and LSVC had low disagreement with their reference classifications and retained most of their top-risk group, while RF's larger score spread coincided with the weakest overlap. MLP also had high CII but a somewhat higher top-risk overlap than RF. The measures describe distinct outcomes: a model can change probabilities without crossing the 0.5 class threshold, while small score changes near the top-10\% boundary can change ranking membership.
+
+CII is reference-based in this analysis. For dataset instability, each run's class is compared with the original-data model's class at a 0.5 threshold; CII is not the pairwise fraction of disagreeing run pairs. This definition makes the near-matching CII values for induced-randomness off and on interpretable, while keeping the classification result separate from MAPE and Jaccard overlap. The linear form of LR and LSVC is consistent with their relatively small observed score and class changes in these settings, while the RF ensemble and MLP show larger shifts under resampling. This is an interpretation of the observed pattern, not a causal attribution to architecture. Similar differences in instability despite comparable predictive performance have been discussed in prior stability research~\cite{riley2023stability,sun2015stability}.
+
+The final panel reports Run-to-True MAPE as outcome context for the instability measures. Mean test absolute error was 0.4205/0.4205 for LR, 0.4224/0.4225 for LSVC, 0.4066/0.4043 for XGB, and 0.4085/0.4085 for RF and 0.4025/0.4025 for MLP (induced-randomness off/on). The plotted vertical ranges summarize the fold-averaged 2.5th and 97.5th percentiles of run-level mean absolute errors. They are not intervals for an individual's predicted probability or a future outcome. MLP therefore provides a useful contrast: it had the largest dataset score spread but the smallest mean absolute outcome error. Predictive error and prediction stability answer different questions.
+
+\subsection{Stochastic Instability}
+When the training partition is held fixed and seeds vary, the picture becomes more model-specific. With induced-randomness off, test run-to-reference MAPE was effectively zero for LR, LSVC, and XGB, compared with 0.0294 for RF and 0.0513 for MLP. With induced-randomness on, LR remained effectively unchanged, LSVC had very small variability (0.0005), and XGB rose to 0.0130. RF and MLP remained at 0.0294 and 0.0513. Their mean defendant-level prediction SDs were 0.0378 for RF and 0.0658 for MLP;\@ XGB under induced-randomness onaveraged 0.0168. The mean central 95\% run-range widths were 0.1098 for RF, 0.1885 for MLP, and 0.0488 for XGB with induced-randomness on. Validation results showed the same broad ordering.
+
+The CII values show why zero must be read with care. Under stochastic induced-randomness off, LR, LSVC, and XGB had CII of zero; with induced-randomness on, LR remained at zero, LSVC was 0.0007, and XGB was 0.0207. RF remained at 0.0435 and MLP at 0.0684 in both settings. A zero stochastic CII means the run labels did not disagree with the thresholded across-run mean prediction. It does not establish that every predicted probability was identical. In this case the zero values for LR, LSVC, and XGB off coincide with zero observed probability spread, while XGB with induced-randomness ondemonstrates that score movement can become measurable before many labels change.
+
+Ranking overlap adds another part of the picture. LR remained at 1.00 with induced-randomness off and on; LSVC was 1.00 off and 0.9959 on. XGB changed from 1.00 to 0.8255 when induced-randomness onrow and feature sampling was enabled. RF and MLP were lower at 0.6914 and 0.6228 in both configurations. The validation Top-10\% similarities followed the same ordering, including an XGB decrease from 1.00 to about 0.80. Taken together, these results suggest that the dataset perturbations moved individual predictions more than seed changes for RF and MLP, while XGB's changed sampling configuration introduced an additional stochastic ranking effect.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Results_Figures/stochastic_instability_summary.png}
+\caption{Stochastic-instability test summaries for the five models under induced-randomness off and on. The panels use the same measures and aggregation as Figure~\ref{fig:dataset-instability-summary}; error bars summarize fold-to-fold variation in the saved test summaries.}
+\label{fig:stochastic-instability-summary}
+\end{figure}
+
+The algorithm settings help interpret this pattern. The official scikit-learn documentation states that Logistic Regression's \texttt{random\_state} is used to shuffle data for \texttt{saga} but has no effect for \texttt{lbfgs}; LinearSVC's state controls shuffling in dual coordinate descent and has no effect when the primal formulation is selected. Here, each fold has 4,443 training observations and 20 features, so the off setting's \texttt{dual='auto'} resolves to the primal form, whereas the on setting forces the dual form. Random Forest uses bootstrap samples and feature selection within its trees in both configurations. XGBoost uses all rows and columns when both sampling ratios are 1.0, then samples 80\% of rows and columns in the on setting. MLP's \texttt{adam} optimization uses randomized initialization and batch sampling. These mechanisms correspond with the observed near-determinism in LR and XGB off, small LSVC movement, and larger RF and MLP variation; the saved configurations change multiple mechanisms, so the comparisons remain descriptive.
+
+The repeated-run findings also echo studies in which individual scores and top-risk selections changed while aggregate metrics stayed close. Lopez-Martinez et al. reported seed-related variation and top-risk changes in clinical risk models~\cite{lopez2022instability}; D'Amour et al. describe how equally performing pipelines may still produce distinct predictors~\cite{d2022underspecification}. Greene et al.'s account of predictive inconsistency provides a useful frame for the present comparison: training choices can create different predictions even when the overall performance story remains similar~\cite{greene2022forks}.
+
+The Run-to-True MAPE summary provides outcome context for this experiment as well. Mean test absolute errors were 0.4204/0.4204 for LR, 0.4227/0.4227 for LSVC, 0.4054/0.4031 for XGB, and 0.4075/0.4075 for RF and 0.4010/0.4010 for MLP (induced-randomness off/on). For deterministic runs, the percentile range can collapse because each run has the same fold-level mean absolute error; XGB's on-setting also has a narrower but nonzero range. This does not mean that the model has no prediction error: the values remain around 0.40. The metric is a distribution of run-level mean absolute errors, not an instability measure by itself.
+
+\subsection{Reliability, Fairness, and SHAP Feature Contributions}
+The instability measures show where outputs move. Performance, fairness, reliability, and explanation results then show what those movements mean in the broader evaluation. The first comparison is between aggregate predictive performance and individual-level stability.
+
+Across all four configured pipelines, XGB had the strongest test discrimination and lowest Brier score: ROC-AUC was about 0.737 in the dataset experiment and 0.743 in the stochastic experiment, with Brier scores of about 0.207 and 0.204. LR and LSVC were close, with AUC values around 0.718--0.722 and Brier scores around 0.213. RF and MLP had lower dataset AUC values (about 0.678 and 0.675) and higher dataset Brier scores (about 0.246 and 0.252); their stochastic means were stronger, particularly for MLP (AUC 0.703 and Brier 0.228). Validation produced the same broad ranking: XGB was strongest, LR and LSVC were close behind, and RF and MLP were lower on AUC and Brier. Differences between dataset and stochastic experiments are not causal estimates because the resampling designs differ.
+
+At the fixed 0.5 classification threshold, test accuracy ranged from about 0.633 to 0.678, F1 from 0.607 to 0.651, precision from 0.610 to 0.669, true-positive rate from 0.591 to 0.634, and overall false-positive rate from 0.281 to 0.359. The on/off changes in these aggregate measures were small. This is the study's central contrast: XGB's strong aggregate results coexist with a measurable shift in its stochastic top-risk set under subsampling, while the larger score spread of RF and MLP does not automatically translate into the worst mean absolute outcome error. Recidivism studies have also reported competitive XGBoost performance, while open replications have found that alternatives such as regularized logistic models can approach it under other specifications~\cite{han2022xgboost,circo2025open}. The present ranking therefore describes these configured models and data, not a universal ordering.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Results_Figures/performance_summary.png}
+\caption{Test-set ROC-AUC, Brier score, and threshold-based classification measures for the four configured pipelines. Bars are means of ten fold-level run means; whiskers show SD across folds.}
+\label{fig:performance-test-summary}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Results_Figures/performance_validation_summary.png}
+\caption{Validation-set ROC-AUC, Brier score, and threshold-based classification measures for the four configured pipelines. Bars are means of ten fold-level run means; whiskers show SD across folds. Validation observations differ across folds.}
+\label{fig:performance-validation-summary}
+\end{figure}
+
+The pooled Fold 1 calibration curves add a visual check beyond AUC and Brier score. They do not sit uniformly on the perfect-calibration diagonal: RF and MLP, for example, underpredict observed positive frequencies in several higher-probability bins, while other models deviate in different bins. The calibration curves pool all runs within each fold and are representative fold displays rather than across-fold summary curves. Because the outcome MSE saved with these curves is the same score as Brier score, it is interpreted with the numeric Brier results above rather than as another independent metric.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{../src/metrics/Dataset/Calibration_Curve/By_Fold/Calibration_Curve_Dataset_Test_Fold_1.png}
+\caption{Dataset, induced-randomness off}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{../src_randomness_on/metrics/Dataset/Calibration_Curve/By_Fold/Calibration_Curve_Dataset_Test_Fold_1.png}
+\caption{Dataset, induced-randomness on}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{../src/metrics/Stochastic/Calibration_Curve/By_Fold/Calibration_Curve_Stochastic_Test_Fold_1.png}
+\caption{Stochastic, induced-randomness off}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{../src_randomness_on/metrics/Stochastic/Calibration_Curve/By_Fold/Calibration_Curve_Stochastic_Test_Fold_1.png}
+\caption{Stochastic, induced-randomness on}
+\end{subfigure}
+\caption{Fold 1 test calibration curves. The curves pool all runs for each model and show ten uniform probability bins; the dotted diagonal indicates perfect calibration.}\label{fig:calibration-test}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{../src/metrics/Dataset/Calibration_Curve/By_Fold/Calibration_Curve_Dataset_Validation_Fold_1.png}
+\caption{Dataset, induced-randomness off}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{../src_randomness_on/metrics/Dataset/Calibration_Curve/By_Fold/Calibration_Curve_Dataset_Validation_Fold_1.png}
+\caption{Dataset, induced-randomness on}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{../src/metrics/Stochastic/Calibration_Curve/By_Fold/Calibration_Curve_Stochastic_Validation_Fold_1.png}
+\caption{Stochastic, induced-randomness off}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}\centering
+\includegraphics[width=\linewidth]{../src_randomness_on/metrics/Stochastic/Calibration_Curve/By_Fold/Calibration_Curve_Stochastic_Validation_Fold_1.png}
+\caption{Stochastic, induced-randomness on}
+\end{subfigure}
+\caption{Fold 1 validation calibration curves under the four configured pipelines. The curves pool all runs within the fold and are illustrative of calibration behavior, not a substitute for the fold-level Brier summaries.}\label{fig:calibration-validation}
+\end{figure}
+
+The fairness results add a group-level consequence to the individual score story. On the test set, African-American group FPRs averaged about 0.405--0.472 across models and configurations, compared with 0.181--0.285 for Caucasian defendants. Validation showed a similar direction: about 0.385--0.458 for African-American defendants and 0.181--0.309 for Caucasian defendants. The maximum-minus-minimum FPR gap across all groups ranged from about 0.405 to 0.605 on test and 0.442 to 0.530 on validation. The group-specific pattern changed little between randomness settings. However, the test set contained only three non-recidivists in the Asian group and two in the Native American group; in some validation folds, the denominators were also very small. A few classifications can therefore move the all-group gap substantially. These measurements are specific to threshold 0.5 and the FPR definition; fairness conclusions can change with the selected criterion, as prior recidivism analyses have shown~\cite{dressel2018accuracy,flores2016false,corbett2017algorithmic}. They do not identify model architecture as the cause of the observed racial differences.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Results_Figures/group_fpr_summary.png}
+\caption{Mean African-American and Caucasian FPRs across the four configured pipelines on test and validation sets. The displayed groups have the largest non-recidivist denominators; the all-group disparity measure is shown in Figure~\ref{fig:dfpr-summary}.}\label{fig:group-fpr-summary}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Results_Figures/dfpr_summary.png}
+\caption{Mean maximum-minus-minimum FPR difference across all groups for test and validation predictions. Whiskers show SD across ten fold-level mean-run gaps; small group denominators make some fold gaps sensitive to a few classifications.}
+\label{fig:dfpr-summary}
+\end{figure}
+
+The reliability measure requires a narrower interpretation than the model name alone might suggest. The adapted MRIP values for selected validation cases averaged 0.000 for LR and LSVC, about 0.002--0.004 for XGB, 0.807 for RF under dataset instability and 0.646 under stochastic instability, and 0.372 and 0.287 for MLP. For the selected test defendant, the corresponding means were about 0.403 for LR, 0.151--0.157 for LSVC, 0.150--0.281 for XGB, 0.958--0.990 for RF, and 0.809--0.955 for MLP. The validation cases are the first case in each fold; the test measure repeatedly evaluates one fixed case. MRIP here counts the fraction of labeled training neighbors within standardized radius 0.5 whose probability error is at most 0.15. Since these neighbors were used to fit the model, the values are in-sample local diagnostics and should not be read as independent, population-level reliability estimates. This qualification is central when relating local reliability to the broader concerns discussed by Zhang and Bose~\cite{zhang2024reliability}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Results_Figures/mrip_summary.png}
+\caption{Selected-case MRIP summaries across the four configured pipelines. The validation panel averages the first validation case in each fold; the test panel follows one fixed test case across fold-specific models. Whiskers show SD across folds. These are in-sample neighborhood diagnostics.}\label{fig:mrip-summary}
+\end{figure}
+
+The SHAP results then ask which features contribute to the selected predictions. Across the saved signed means, \texttt{priors\_count} and age were recurring contributors; \texttt{c\_jail\_time} also appeared among the leading features for the tree models. Comparing all four configurations, the leading contributions for the fixed test defendant remain similar within each model, with prior counts especially prominent for LR, LSVC, RF, and MLP. The validation contributions show the same recurring features, although the fold-to-fold spread is wider; MLP's age contribution is somewhat larger under the stochastic settings. The validation summary reflects the first selected defendant in each fold, while the test summary follows the same first test defendant across folds. These are local explanations for selected cases, not global feature importance. Their output scales also differ: LR contributions are on a log-odds scale, whereas RF, XGB, calibrated LSVC, and MLP contributions explain positive-class probabilities. The values are interpreted within their model and output scale, consistent with guidance on SHAP explanations~\cite{ponce2024practical}. Their recurrence identifies features that contribute to these predictions; it does not establish that they caused instability or group disparities.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Results_Figures/shap_validation_summary.png}
+\caption{Selected validation-case signed mean SHAP contributions by model. The four bars compare dataset and stochastic instability under induced-randomness off and on; values are averaged across the first selected validation case in each fold. Each model panel uses its own output scale.}\label{fig:shap-validation-summary}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{Results_Figures/shap_test_summary.png}
+\caption{Selected test-case signed mean SHAP contributions by model. The four bars compare dataset and stochastic instability under induced-randomness off and on for the same first test defendant across folds. Each model panel uses its own output scale.}\label{fig:shap-test-summary}
+\end{figure}
+
+\subsection{Synthesis of Predictive Inconsistency}
+When the four strands are placed together, the results describe predictive inconsistency as a difference between what remains stable at the model level and what can move for an individual. Bootstrap resampling produced the clearest score and ranking changes for RF and MLP; seed changes were smaller for most models, although XGB's enabled subsampling changed both its stochastic score deviation and top-risk membership. The near-stability of AUC, Brier score, and threshold-based metrics across the two saved configurations did not guarantee that the same individuals always received the same probability or top-10\% ranking. This is the kind of gap between aggregate validation and individual predictions identified in research on underspecification and predictive inconsistency~\cite{d2022underspecification,greene2022forks}.
+
+The model structures make the pattern interpretable without making it deterministic. The linear models showed limited score movement in these folds; RF and MLP showed greater bootstrap spread; and XGB retained stronger aggregate discrimination while its sampling configuration affected ranking. CII, MAPE, and Jaccard similarity describe different stages of that movement: probability deviation, disagreement with a stated class reference, and pairwise overlap of the high-risk set. Reliability, fairness, and selected-case SHAP results add further context, but their own limits matter: MRIP uses in-sample neighbors, FPR gaps include groups with small denominators, and SHAP covers selected cases on model-specific output scales. Together, these results answer the study's central question by showing that predictive inconsistency is shaped by the perturbation being applied, the model's configured learning procedure, the prediction dimension being measured, and the population or cases used in the evaluation.

@@ -1,30 +1,21 @@
-\chapter{Conclusions and Recommendations} \label{sec:conc}
+\chapter{Conclusion and Recommendations}
+\subsection{Conclusion}
+The study began by asking whether the same recidivism-risk cases would receive consistent predictions when the training data or model's stochastic procedure changed. The answer depends on both the model and the source of change. Bootstrap resampling led to the largest observed score spread for RF and MLP, while LR and LSVC changed much less and XGB fell between them. Repeated seeds produced smaller changes for most models, but XGB's induced-randomness onsampling setting altered scores and the composition of its top-risk group. The study therefore found no single instability value that captures every way predictions can differ: score deviation, reference-based label disagreement, and top-risk overlap each revealed a different part of the same result.
 
-You generally cover three things in the Conclusions section, and each of
-these usually merits a separate subsection:
+The performance measures remained comparatively steady across the saved configurations. XGB had the strongest ROC-AUC and Brier results, yet that aggregate strength did not prevent its high-risk ranking from changing under stochastic subsampling. Likewise, MLP and RF had larger dataset-level spread even though their mean absolute outcome errors were not uniformly the largest. Calibration curves, supplementary classification measures, and validation summaries reinforced the need to interpret predictive performance beside individual-level stability.
 
-\begin{enumerate}
-\item Conclusions
-\item Summary of Contributions
-\item Future Research
-\end{enumerate}
+Fairness, reliability, and SHAP added important context but also set limits on the conclusions. African-American FPRs were higher than Caucasian FPRs in both validation and test summaries, while the maximum group gap was sensitive to the small number of non-recidivists in some racial groups. The MRIP adaptation evaluated training neighbors around selected cases and is therefore an in-sample local diagnostic. SHAP repeatedly highlighted prior counts and age in selected cases, with jail-time features among the leading tree-model contributions, but these explanations do not show that the features caused instability. The study's findings apply to the five configured classifiers, the available folds, and the chosen reliability and explanation cases; they do not establish performance or stability in an external population.
 
-Conclusions are not a rambling summary of the thesis: they are short, concise, and well-founded statements of the outcomes of your research activities. These might also include conjectures or foreseen practical implications that are of value or interest to the target domain of your research. It is also important that you do not overstate the contributions of your results such that you cannot provide some form of evidence to fully support your claims in this chapter. Note that your conclusions would also be bound to the Scope and Limitations of your study. That is, the applicability of your methodologies, protocols, and/or best practices stated in your research should be targeted to other datasets with the same nature as yours. 
+\subsection{Summary of Contributions}
+The study contributes a side-by-side evaluation of bootstrap-based dataset instability and seed-based stochastic instability across five recidivism classifiers, both randomness configurations, and complementary score, class, ranking, performance, fairness, and local-reliability measures. It also synthesizes these results with model-specific training mechanisms and selected-case SHAP contributions to show why similar aggregate performance can coexist with different individual predictions.
 
-A very important aspect in stating your conclusions is whether or not they collectively and entirely solve your set of research problems in Chapter \ref{chap:intro}. Nevertheless, we highly recommend that such statements would have already been detailed out in Chapter \ref{chap:results}. At the very least, this chapter would concisely reiterate the highlights of such statements should your manuscript be big enough to easily manage recall and comprehension. For this case, it would be beneficial to include the Summary of Contributions of your research within this chapter.
+\subsection{Recommendations}
+Future evaluations should vary random seeds while holding solver and sampling choices fixed, then test solver and sampling changes as separate factors. This would distinguish the effects of stochastic training from the effects of changing the learning procedure. Reports should present probability deviation, class disagreement, and top-risk overlap together, define the reference used for CII, and add a pairwise run-disagreement measure when direct disagreement among runs is the research question.
 
-The Summary of Contributions would be a listing of briefly-stated findings or results of your research. Shown below are examples of such listings:
+Model selection for recidivism-risk applications should consider individual prediction stability alongside ROC-AUC, Brier score, calibration, and threshold-based classification measures. A model's stronger average performance should not be taken as evidence that the same individuals will receive stable scores or rankings across reasonable training choices. Follow-up fairness work should report group denominators and uncertainty with FPR differences, examine additional fairness definitions, and seek adequately represented groups before drawing broad conclusions from all-group gaps.
 
-\begin{itemize}
- \item  a table of the theorems (along with their numbers/labels) and the page where they can be seen,
-\item a table of results on asymptotic analysis of your algorithms for the cases/instances of your problem,
-\item  a Venn Diagram of some model properties that you defined/introduced in your research,
- \item a table of accuracy percentages of your algorithms, variations thereof, or of other authors with respect to various datasets where they were tested upon,
-\item a table of average run-times observed in some of your simulations given a number of variations of your inputs 
-\end{itemize}
+Reliability analysis should evaluate a prespecified and broader set of cases using held-out or cross-fitted neighborhood examples, so the neighboring outcomes are independent of model fitting. This would provide a more credible out-of-sample reliability estimate than the current in-sample MRIP adaptation. SHAP work should likewise include a broader case sample and report run-level contribution spread as well as signed means, while preserving the output scale of each model and avoiding direct comparison of unlike SHAP magnitudes.
 
-Make sure that this Summary is not a simple reiteration of your Chapter \ref{chap:results}, rather, highlights of your results whose impact on solving your problem can be immediately seen. This would have already implied the value of your research activities and results thereof against those found in literature that may have dealt with the same/similar problem as yours.
+Finally, future studies should repeat these comparisons on independent datasets, populations, and evaluation periods. Such validation would show whether the observed differences between bootstrap sensitivity, seed sensitivity, aggregate performance, and individual prediction consistency persist beyond the folds and fixed test set examined here.
 
-The Future Research, i.e. recommendations, can contain open problems that you pose to the scientific community for solving/addressing in future underakings. Such open problems should have a basis from the experiences and outcomes you had while or after doing your research project. Moreover, it may also contain some reflections as to your identified bottlenecks of solving/addressing your problem, areas of improvement/further exploration of your algorithms and/or implementations thereof, suggested next approaches or new perspectives to solve the problem, and the like. Some scientists might be a bit wary or decisive in hiding these future researches for personal, academic, commercial reasons (among others), yet we would still recommend that you share them with the scientific community. 
- 
 
