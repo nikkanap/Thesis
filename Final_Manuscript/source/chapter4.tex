@@ -10,7 +10,7 @@ This contrast makes the first part of the study's story visible: the same bootst
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{Results_Figures/dataset_instability_summary.png}
+\includegraphics[width=0.98\textwidth]{Final_Manuscript/figures/dataset_instability_summary.png}
 \caption{Dataset-instability test summaries for the five models under induced-randomness off and on. The panels show run-to-reference MAPE, mean defendant-level prediction SD, mean central 95\% run-range width, CII, Top-10\% Jaccard similarity, and the run-level mean absolute prediction error percentile range. Bars summarize ten fold means; whiskers show SD across folds. The same fixed test cases are reused across folds.}
 \label{fig:dataset-instability-summary}
 \end{figure}
@@ -30,7 +30,7 @@ Ranking overlap adds another part of the picture. LR remained at 1.00 with induc
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{Results_Figures/stochastic_instability_summary.png}
+\includegraphics[width=0.98\textwidth]{Final_Manuscript/figures/stochastic_instability_summary.png}
 \caption{Stochastic-instability test summaries for the five models under induced-randomness off and on. The panels use the same measures and aggregation as Figure~\ref{fig:dataset-instability-summary}; error bars summarize fold-to-fold variation in the saved test summaries.}
 \label{fig:stochastic-instability-summary}
 \end{figure}
@@ -50,14 +50,14 @@ At the fixed 0.5 classification threshold, test accuracy ranged from about 0.633
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{Results_Figures/performance_summary.png}
+\includegraphics[width=0.98\textwidth]{Final_Manuscript/figures/performance_summary.png}
 \caption{Test-set ROC-AUC, Brier score, and threshold-based classification measures for the four configured pipelines. Bars are means of ten fold-level run means; whiskers show SD across folds.}
 \label{fig:performance-test-summary}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{Results_Figures/performance_validation_summary.png}
+\includegraphics[width=0.98\textwidth]{Final_Manuscript/figures/performance_validation_summary.png}
 \caption{Validation-set ROC-AUC, Brier score, and threshold-based classification measures for the four configured pipelines. Bars are means of ten fold-level run means; whiskers show SD across folds. Validation observations differ across folds.}
 \label{fig:performance-validation-summary}
 \end{figure}
@@ -112,13 +112,13 @@ The fairness results add a group-level consequence to the individual score story
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{Results_Figures/group_fpr_summary.png}
+\includegraphics[width=0.98\textwidth]{Final_Manuscript/figures/group_fpr_summary.png}
 \caption{Mean African-American and Caucasian FPRs across the four configured pipelines on test and validation sets. The displayed groups have the largest non-recidivist denominators; the all-group disparity measure is shown in Figure~\ref{fig:dfpr-summary}.}\label{fig:group-fpr-summary}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{Results_Figures/dfpr_summary.png}
+\includegraphics[width=0.98\textwidth]{Final_Manuscript/figures/dfpr_summary.png}
 \caption{Mean maximum-minus-minimum FPR difference across all groups for test and validation predictions. Whiskers show SD across ten fold-level mean-run gaps; small group denominators make some fold gaps sensitive to a few classifications.}
 \label{fig:dfpr-summary}
 \end{figure}
@@ -127,7 +127,7 @@ The reliability measure requires a narrower interpretation than the model name a
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{Results_Figures/mrip_summary.png}
+\includegraphics[width=0.98\textwidth]{Final_Manuscript/figures/mrip_summary.png}
 \caption{Selected-case MRIP summaries across the four configured pipelines. The validation panel averages the first validation case in each fold; the test panel follows one fixed test case across fold-specific models. Whiskers show SD across folds. These are in-sample neighborhood diagnostics.}\label{fig:mrip-summary}
 \end{figure}
 
@@ -135,13 +135,13 @@ The SHAP results then ask which features contribute to the selected predictions.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{Results_Figures/shap_validation_summary.png}
+\includegraphics[width=0.98\textwidth]{Final_Manuscript/figures/shap_validation_summary.png}
 \caption{Selected validation-case signed mean SHAP contributions by model. The four bars compare dataset and stochastic instability under induced-randomness off and on; values are averaged across the first selected validation case in each fold. Each model panel uses its own output scale.}\label{fig:shap-validation-summary}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.98\textwidth]{Results_Figures/shap_test_summary.png}
+\includegraphics[width=0.98\textwidth]{Final_Manuscript/figures/shap_test_summary.png}
 \caption{Selected test-case signed mean SHAP contributions by model. The four bars compare dataset and stochastic instability under induced-randomness off and on for the same first test defendant across folds. Each model panel uses its own output scale.}\label{fig:shap-test-summary}
 \end{figure}
 
