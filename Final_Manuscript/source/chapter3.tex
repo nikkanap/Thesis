@@ -1,18 +1,26 @@
 \chapter{Methodology}
-This study evaluates instability in models used for ML-RRP alongside predictive performance, fairness, reliability, and feature contributions. It uses two experimental regimes: (1) Dataset instability experiments, in which bootstrap samples are generated within each K-fold training partition, following bootstrap-based assessment of prediction stability~\cite{riley2023stability}; and (2) Stochastic instability experiments, in which each fold's training data are held constant while models are retrained with different random states, following repeated-run assessment of training randomness~\cite{lopez2022instability}.
+The study aims to evaluate the instability within the five ML classifiers while contextualizing it through an analysis of its predictive performance, fairness, reliability, and feature contributions. 
 
-For each instability type, the study evaluates both induced-randomness off and induced-randomness onconfigurations. The configurations specify model settings consistently across the folds and repeated fits; the details are provided in the Machine Learning Models and Configurations subsection.
+The methodology will be conducted under two experimental regimes. First is the dataset instability experiments, where the dataset split in K-fold training partitions are generated bootstrap samples. Second is the stochastic instability experiments, where each K-fold training partition is held as fixed and models are retrained with different random seeds. Moreover, each instability experiment includes a randomness-induced off and on experiment which tests instability when models' randomness parameters are turned on such as Logistic Regression (LR), Linear SVC (LSVC), and XGBoost (XGB), except Random Forest (RF) and Multilayer Perceptron (MLP).
 
-The section consists of subsections regarding the dataset, model selection and configurations, evaluation metrics, tools, and experiment implementation.
+Then the study compares the models using instability, performance, fairness, and reliability measures. Finally, it interprets the patterns with model structure and selected-case SHAP contributions.
+
+The inputs are the processed COMPAS features and binary recidivism outcome, the five model implementations, and the two code configurations. The main assumption is that the provided training and test partitions, labels, and preprocessing are suitable for the stated comparisons. Both configurations use the same folds, evaluation data, and metric definitions, so the results can be compared on a common basis. The model settings themselves differ between configurations and are documented below.
+
+Throughout this chapter, \textit{randomness-induced off} refers to the code in \texttt{src/}, and \textit{randomness-induced on} refers to \texttt{src\_randomness\_on/}. These names identify the two saved configurations. 
+
+The methodology is designed to ensure clarity, reproducibility, and controlled experimentation, allowing any variability in model outputs to be attributed specifically to data perturbations and stochastic training processes under the specified model configurations.
+
+The chapter discusses the dataset used in the experiment, the model selection and configurations, the evaluation metrics used to measure each model's instability type, the tools, software, and device that the experiment was conducted in, and the step-by-step procedure of the experimental implementation.
 
 \subsection{Dataset}
-The dataset to be used is a version of the ProPublica COMPAS Recidivism Dataset that has been one-hot encoded and split into training and testing sets by iModels, with 4.94k and 1.24k rows, respectively. The dataset is accessible on the HuggingFace website and can be directly imported into Python.
+The experiments use the iModels version of the ProPublica COMPAS Recidivism Dataset, available through Hugging Face and can be directly imported into Python. It is already one-hot encoded and split into training and testing sets with 4.94k and 1.24k rows, respectively. The training set is split into folds for repeated fitting while the test set remains fixed throughout each instability type experiment.
 
 The following table describes each feature within the dataset:
 \begin{longtable}{
  >{\raggedright\arraybackslash}p{5cm}
  >{\raggedright\arraybackslash}p{2cm}
- >{\raggedright\arraybackslash}p{9cm}
+ >{\raggedright\arraybackslash}p{7cm}
 }
 \caption{ProPublica COMPAS Recidivism Dataset on HuggingFace (One-Hot Encoded By iModels)}\\ \toprule
 \textbf{Column Name} & \textbf{Type} & \textbf{Description}\\ \midrule
@@ -42,30 +50,32 @@ is\_recid & BINARY & 1 if the defendant actually recidivated after the last COMP
 \end{longtable}
 
 \subsection{Machine Learning Models and Configurations}
-The ML models to be used for training and evaluation represent statistical, tree-based, gradient-boosted tree, support-vector-machine, and neural-network approaches. Their selection is informed by their use in RRP literature and by the goal of comparing complementary model structures.
+The five ML classifiers represent different ways to learn from the same records: a linear statistical model, a bagged tree ensemble, a boosted tree ensemble, a linear support-vector model, and a neural network. The selection  is based on how frequently a model is explored or cited in RRP literature, and makes it possible to compare how different model structures respond to the same training changes.
 
 \begin{enumerate}
  \item \textbf{Statistical Model: Logistic Regression} \\
-  Logistic Regression (LR) is selected as the statistical model as it is the most explored model in ML-RRP literature~\cite{travaini2022machine} and serves as the baseline model. It is fitting for binary classification tasks, and is both simple to implement and highly interpretable.
+  Logistic Regression (LR) serves as the statistical baseline. It is widely used in recidivism research and estimates a binary outcome with a linear function of the input features~\cite{travaini2022machine}. Its coefficients also give a direct account of how each feature relates to the fitted score, subject to the other features in the model.
 
  \item \textbf{Tree-Based Model: Random Forest}\\
-  Random Forest (RF) is chosen as the tree-based model because it is the second most popular model studied in the literature of RRP~\cite{travaini2022machine}. The model has a high accuracy, is resistant to overfitting, and has the ability to handle high-dimensional data~\cite{kovalchuk2023prediction}.
+  Random Forest (RF) represents tree-based bagging. It appears often in the recidivism literature~\cite{travaini2022machine}. By fitting trees on sampled data and combining their predictions, a forest offers a useful contrast with a single linear boundary; its behavior still depends on the training sample and tree settings~\cite{kovalchuk2023prediction,kedziora2024prediction}.
 
  \item \textbf{Gradient-Boosted Tree: XGBoost}\\
-  XGBoost is selected as the gradient-boosted tree algorithm due to the model being explored in existing RRP literature~\cite{won2019recidivism,rajendran2021predicting}, where it shows competitive or superior predictive performance as compared to the other models. The model was also used in the winning solution of the National Institute of Justice (NIJ) Recidivism Forecasting Challenge~\cite{han2022xgboost}. Unlike the other models, XGBoost requires explicit parameter specification due to the absence of universally effective default settings. Hence, for this study, a set of predefined hyperparameters is used to ensure stable and efficient training.
+  XGBoost represents gradient-boosted trees and has been studied in recidivism prediction, including the National Institute of Justice forecasting challenge~\cite{won2019recidivism,rajendran2021predicting,han2022xgboost}. Each tree is added to the existing ensemble, so its settings determine how the sequence learns. The study uses fixed, documented parameters to keep the comparison consistent across repeated fits.
 
  \item \textbf{Support Vector Machine: LinearSVC}\\
-  Though SVMs have been explored in RRP studies alongside other ML models, often demonstrating competitive performance across different evaluation settings, these papers often do not explicitly state the type of SVM used~\cite{duwe2017out, tolan2019machine,ozkan2017predicting}. For this study, a linear SVM is used rather than a nonlinear variant due to its lower model complexity and interpretability. A linear decision boundary allows for a clearer analysis of how input features influence predictions, which is significant for an instability analysis.
+  SVMs appear in comparisons of recidivism models, although some studies do not identify the SVM variant~\cite{duwe2017out,tolan2019machine,ozkan2017predicting}. This study uses a linear SVM to compare a maximum-margin decision boundary with the other model structures without adding a nonlinear kernel.
 
-  The specific implementation to be used is LinearSVC, which is available in scikit-learn. It is computationally efficient, making it suitable for the study as the experiment requires multiple model retrainings.
+  The implementation is scikit-learn \texttt{LinearSVC}. Its linear form keeps repeated fitting practical for the experiment.
 
-  Unlike probabilistic models, LinearSVC does not inherently produce probability estimates, but instead outputs distance-based scores from the decision boundary. These scores can be transformed into probability estimates through post-hoc calibration methods such as Platt scaling or isotonic regression, which can be implemented using \texttt{CalibratedClassifierCV} in Python. This allows the model to produce probability scores required for evaluation metrics.
+  LinearSVC returns decision scores rather than probabilities. The study uses five-fold sigmoid calibration through \texttt{CalibratedClassifierCV} to obtain the probability scores needed for the common evaluation measures.
 
  \item \textbf{Neural Network: Multilayer Perceptron}\\
-  The Multilayer Perceptron (MLP) is included to represent a neural-network approach in the model comparison. A systematic review of recidivism prediction research identifies MLP among the methods applied to violent-recidivism prediction and reports a strong result for an MLP trained with the RisCanvi dataset~\cite{travaini2022machine}. Neural networks have also been applied to recidivism prediction in work examining fairness through adversarial learning~\cite{wadsworth2018achieving}. MLP therefore broadens the comparison to a model that can represent nonlinear relationships through connected hidden layers, complementing the linear and tree-based structures. In this study, the scikit-learn \texttt{MLPClassifier} uses two hidden layers with 64 and 32 units; its repeated training provides a neural-network case for examining prediction variability.
+  The MLP represents a feed-forward neural network with two hidden layers of 64 and 32 units. MLPs have been examined in recidivism prediction and in work on fairness through adversarial learning~\cite{travaini2022machine,wadsworth2018achieving}. Its learned weights and nonlinear activations can represent feature relationships that a linear model cannot, making it a useful contrast in the instability analysis.
 \end{enumerate}
 
-For dataset-instability experiments, each model and the bootstrap generator use the fixed random state $s=42$ across bootstrap fits while the outer training sample changes. Random Forest's internal bootstrap and feature-sampling choices are therefore reproducible under that seed for each fit, although their inputs differ across outer bootstrap samples. For stochastic-instability experiments, each fold's training partition is held constant and models are retrained using the seed set $S=\{1,\ldots,10\}$. In each instability type, two configurations are compared. Induced-randomness-off retains the default Logistic Regression solver (\texttt{lbfgs}), LinearSVC's automatic dual choice, and XGBoost's full row and column sampling (both ratios 1.0). Induced-induced-randomness onuses Logistic Regression's \texttt{saga} solver, LinearSVC with \texttt{dual=True}, and XGBoost with \texttt{subsample=0.8} and \texttt{colsample\_by\_tree=0.8}. Random Forest and MLP retain the same model settings in both configurations, including their existing random procedures.
+Randomness is accounted for according to each model's training procedure. Random Forest uses internal bootstrap sampling and random feature selection, while MLP uses random initialization of weights and biases and shuffled minibatches during training. For XGBoost, Logistic Regression, and LinearSVC, sensitivity to random seeds depends on whether row and feature sampling, a stochastic solver, or randomized dual optimization is enabled, respectively. The randomness-induced off configuration retains their default settings, while the on configuration enables these procedures to examine whether they change the models' instability. Random Forest and MLP retain the same settings and existing stochastic procedures in both configurations. Both configurations are evaluated under dataset and stochastic instability, distinguishing changes associated with resampled training data from those associated with varying random seeds within each configuration.
+
+For dataset-instability experiments, each ML classifier, including the bootstrap generator used for random sampling, use the fixed random state $s=42$ across bootstrap fits while the outer training sample changes. Random Forest's internal bootstrap and feature-sampling choices are therefore reproducible under that seed for each fit, although their inputs differ across outer bootstrap samples. For stochastic-instability experiments, each fold's training partition is held constant and models are retrained using the seed set $S=\{1,\ldots,10\}$. In each instability type, two configurations are compared. Randomness-induced off retains the default Logistic Regression solver (\texttt{lbfgs}), LinearSVC's automatic dual choice, and XGBoost's full row and column sampling (both ratios 1.0). Randomness-induced on uses Logistic Regression's \texttt{saga} solver, LinearSVC with \texttt{dual=True}, and XGBoost with \texttt{subsample=0.8} and \texttt{colsample\_bytree=0.8}. Random Forest and MLP retain the same model settings in both configurations, including their existing random procedures.
 
 The table summarizes the settings passed by the program and the relevant library defaults. \textbf{Project-set} identifies arguments explicitly passed by the study code; \textbf{Library default} identifies settings omitted from the constructor and therefore supplied by the library. Values in the random-state rows vary by experiment: the dataset-instability runs use the configured dataset seed, while stochastic-instability runs use the run index. The scikit-learn defaults correspond to version 1.9.0 and the XGBoost defaults to version 3.4.1 used in the project environment. The defaults are checked against the official \href{https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html}{LogisticRegression}, \href{https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html}{RandomForestClassifier}, \href{https://scikit-learn.org/stable/modules/generated/sklearn.svm.LinearSVC.html}{LinearSVC}, \href{https://scikit-learn.org/stable/modules/generated/sklearn.calibration.CalibratedClassifierCV.html}{CalibratedClassifierCV}, and \href{https://scikit-learn.org/stable/modules/generated/sklearn.neural_network.MLPClassifier.html}{MLPClassifier} API documentation, and the \href{https://xgboost.readthedocs.io/en/stable/parameter.html}{XGBoost parameter documentation}.
 
@@ -127,7 +137,7 @@ Before presenting the metric formulations, the following notations are used thro
   \item $ D $ denote the total number of defendants in the dataset.
   \item $ K $ represent the size of the top-$K$ subset of defendants identified as highest risk.
 \end{itemize}
-These variables is used consistently across all defined metrics.
+These variables are used consistently across all defined metrics.
 
 \begin{itemize}
   \item \textbf{Run-to-True MAPE (Mean Absolute Error Against Observed Outcomes)}\\
@@ -205,7 +215,7 @@ In addition to instability metrics, the models is evaluated based on their predi
     Here $\hat{p}_{d,e,f}^{(r)}$ is the predicted probability and $y_{d,e,f}\in\{0,1\}$ is the observed outcome. The Brier score is the mean squared error of the predicted probabilities; lower values indicate more accurate probabilistic predictions. Its run-to-run sample SD describes variability in probabilistic error, not calibration instability alone, because the Brier score reflects overall probability accuracy rather than calibration exclusively. Calibration is assessed separately using the reliability curves described below. Run-level scores are saved separately for each fold; the summary file has one row per fold with its run mean and sample SD.\@ Validation and Test are saved separately.
 
   \item \textbf{Calibration Plot}\\
-  This visualization is informed by Riley and Collins' calibration-instability plots, which examine calibration behavior across models fitted to resampled data~\cite{riley2023stability}. In this study, predictions from all runs are pooled within each fold for each model and grouped into ten uniform probability bins. Each curve plots the mean predicted probability against the observed fraction of positive outcomes in each bin; a curve close to the diagonal indicates better calibration, while deviations indicate overprediction or underprediction in those ranges. Because runs are pooled, the plot summarizes calibration in that fold and does not display run-to-run calibration-curve spread. For each run, mean squared probability error is also saved. This outcome MSE is the Brier score calculated from the same predictions and outcomes.
+  This visualization is informed by Riley and Collins' calibration-instability plots, which examine calibration behavior across models fitted to resampled data~\cite{riley2023stability}. In this study, predictions from all runs are pooled within each fold for each model and grouped into ten uniform probability bins. Each curve plots the mean predicted probability against the observed fraction of positive outcomes in each bin; a curve close to the diagonal indicates better calibration, while deviations indicate overprediction or underprediction in those ranges. For each run, mean squared probability error is also saved. This outcome MSE is the Brier score calculated from the same predictions and outcomes.
 
   \item \textbf{ROC-AUC}\\
   This metric evaluates the model's ability to distinguish between positive and negative classes across all classification thresholds. Higher ROC-AUC values indicate better discriminative performance.
@@ -247,7 +257,7 @@ However, aggregated performance metrics alone do not reflect the reliability of 
   \]
   where $\mathcal{G}_{r,f}$ contains racial groups with a defined FPR for that run and fold. The disparity is undefined when fewer than two groups have a defined FPR.\@ Larger $\Delta FPR$ values indicate a wider difference between the highest and lowest group FPRs; values closer to zero indicate more similar FPRs across the represented groups.
 
-  For each fold, the study reports race-specific FPRs and $\Delta FPR$ for every bootstrap run (dataset instability) or random seed (stochastic instability), then reports their mean and sample standard deviation across runs. The maximum-minus-minimum gap is calculated separately for each run before aggregation. FPR estimates based on small numbers of observed non-recidivists may be unstable; group counts should therefore be considered when interpreting race-specific rates and their disparity. This fairness measure is evaluated across the racial groups represented in COMPAS and is intended as a supplementary contextual measure rather than the primary focus of the study.
+  For each fold, the study reports race-specific FPRs and $\Delta FPR$ for every bootstrap run (dataset instability) or random seed (stochastic instability), then reports their mean and sample standard deviation across runs. The maximum-minus-minimum gap is calculated separately for each run before aggregation.
 
   \item \textbf{Reliability: Model Reliability for Individual Prediction (MRIP)}\\
   Zhang and Bose~\cite{zhang2024reliability} define MRIP as the probability that a model's absolute prediction error is within a tolerance $\epsilon$ for inputs in a neighborhood of the individual input $x_d$. Their proposed indicator is developed and evaluated for numerical prediction; this study adapts it to binary classification by using the absolute residual between the observed binary outcome and the predicted probability. For real data, where outcomes for artificially perturbed inputs are unavailable, the reference describes estimating MRIP from observed neighboring examples.
@@ -264,9 +274,9 @@ However, aggregated performance metrics alone do not reflect the reliability of 
   \]
   where $y_j \in \{0,1\}$ is the observed outcome for reference example $j$, $\hat{p}(x_j)$ is the evaluated model's predicted probability, and $\mathbf{1}(\cdot)$ is the indicator function. Thus, the estimate is the local proportion of observed reference examples whose probability residual is within tolerance. A value closer to 1 indicates that a greater share of nearby reference examples meets this error criterion; it is not a measure of prediction variation across model runs.
 
-  The implementation uses $\epsilon=0.15$ and a standardized Euclidean radius $\delta=0.5$. With binary outcomes and probability scores, this tolerance counts negative examples only when $\hat{p}(x_j) \leq 0.15$ and positive examples only when $\hat{p}(x_j) \geq 0.85$. These are operational settings for this study, not values prescribed by the reference. If the neighborhood is empty, the estimate is undefined and is saved as NaN.
+  The implementation uses $\epsilon=0.15$ and a standardized Euclidean radius $\delta=0.5$. With binary outcomes and probability scores, this tolerance counts negative examples only when $\hat{p}(x_j) \leq 0.15$ and positive examples only when $\hat{p}(x_j) \geq 0.85$. If the neighborhood is empty, the estimate is undefined and is saved as NaN.
 
-  MRIP is computed for the first validation defendant in each fold and for the first defendant in the fixed test set across all folds and runs. The reference neighborhood is the corresponding fold's training partition, which was also used to fit the evaluated model. The selected query defendant's outcome is not used in the estimate, but the neighboring training examples are in-sample for that model. The resulting value is therefore interpreted as an in-sample local error-threshold score around a selected case, rather than an independent estimate of out-of-sample reliability. Each saved row contains the selected defendant, fold, one MRIP value per bootstrap run or seed, and the mean across runs. Test-case means summarize the same selected test defendant evaluated by fold-specific models.
+  MRIP is computed for the first validation defendant in each fold and for the first defendant in the fixed test set across all folds and runs. The corresponding fold's labeled training partition provides the examples used to calculate the fraction within the selected probability-error threshold. Each saved row contains the selected defendant, fold, one MRIP value per bootstrap run or seed, and the mean across runs. Test-case means summarize the same selected test defendant evaluated by fold-specific models.
 
   \item \textbf{Feature Contribution: SHAP Analysis} \\
   This method estimates how input features contribute to a model's output for an evaluated instance~\cite{ponce2024practical}. In this study, SHAP values are computed for selected validation and test defendants across model runs.
@@ -277,10 +287,11 @@ However, aggregated performance metrics alone do not reflect the reliability of 
   where $m$ denotes the model and explainer, $ \mathbb{E}_{m}[f_m(X)] $ is the expected output under that explainer's reference data, and $ \phi_{j,m}(x) $ represents the contribution of feature $ j $ to the explained output for input $ x $. The output scale depends on the model and explainer used.
 \end{itemize}
 
-% GOOD ✅
 \subsection{Tools}
-All experiments is conducted on the following device specifications:
+The experiment involves five models and ten folds. For each configuration, the dataset experiment fits 100 bootstrap models per model and fold, while the stochastic experiment fits ten seed-based models per model and fold. In additionl, each instability experiment includes one for randomness-induced off and on to compare the classifiers when their randomness configurations are disabled and enabled. This totals to 10,000 bootstrap fits and 1000 seed-based fits for both instability experiments with their respective randomness-induced parts. These totals exclude the additional models trained on each original, non-bootstrap training partition to provide reference predictions for the dataset-instability measures. SHAP explanations are computed after the models have been trained.
 
+{
+The experiments were run on the device described in Table~\ref{tab:laptop_specs}:
 \begin{table}[ht]
   \centering
   \caption{Laptop Specifications Used in the Study}\label{tab:laptop_specs}
@@ -300,31 +311,32 @@ All experiments is conducted on the following device specifications:
     \bottomrule
   \end{tabular}
 \end{table}
+}
 
-Additionally, the study uses the programming language Python for the development of the program due to its simple syntax, and rich ecosystem of libraries and frameworks, many of which are designed for ML development. The following Python libraries is used: \\
+Additionally, the study uses the programming language Python for the development of the program due to its simple syntax, and rich ecosystem of libraries and frameworks, many of which are designed for ML development. The following Python libraries are used: 
 
-\textbf{\texttt{datasets:}} Datasets provides one-line methods for importing any of the over nine hundred thousand public datasets available on the HuggingFace Datasets Hub. This library is used to import the imodel's one-hot encoded version of the ProPublica COMPAS Recidivism Dataset.
+\textbf{\texttt{datasets:}} Datasets provides one-line methods for importing any of the over nine hundred thousand public datasets available on the HuggingFace Datasets Hub. This library is used to import the iModel's one-hot encoded version of the ProPublica COMPAS Recidivism Dataset.
 
 \textbf{\texttt{itertools:}} The itertools module provides tools for working with iterators and generating combinations. In this study, its \texttt{combinations} function generates unique pairs of model runs for calculating pairwise Jaccard similarity.
 
 \textbf{\texttt{joblib:}} Joblib provides tools for efficiently saving and loading Python objects, including models and large arrays. In this study, it saves trained models and serialized data to files and reloads them for prediction and evaluation.
 
-\textbf{\texttt{matplotlib:}} Matplotlib is a visualization library that is used to generate graphs and plots. In this study, it is used to visualize each model's behavior such as their 95\% Instability Percentile and Classification Instability Distribution.
+\textbf{\texttt{matplotlib:}} Matplotlib is a visualization library that is used to generate graphs and plots. In this study, it is used to generate graphs for most of the metrics as visualization.
 
 \textbf{\texttt{numpy:}} Numpy provides high-performance multidimensional arrays and tools used for efficient array operations. This is used in the study for array-based computations, including operations involving the evaluation of instability in the models.
 
-\textbf{\texttt{os:}} The os module provides functions for interacting with the operating system and managing files and directories. In this study, it is used to construct model file paths, check whether saved files exist, and create output directories.
+\textbf{\texttt{os:}} The os module provides functions for interacting with the operating system and managing files and directories. In this study, it is used to construct model file paths, check whether saved files exist, and create output directories.\\
 
-\textbf{\texttt{pandas:}} Pandas provides data structure and data analysis tools that are easy to use, efficient, and high performing. The primary data structure to be used in the program is the \texttt{DataFrame}, a two-dimensional table-like data structure consisting of rows and columns. This is used for importing the training and test datasets, as well as storing and handling prediction outputs from csv files.
+\textbf{\texttt{pandas:}} Pandas provides data structure and data analysis tools that are easy to use, efficient, and high performing. The primary data structure to be used in the program is the \texttt{DataFrame}, a two-dimensional table-like data structure consisting of rows and columns. This is used for importing the training and test datasets, as well as storing and handling prediction outputs from csv files.\\
 
-\textbf{\texttt{scikit-learn:}} Scikit-learn is an open-source library built for ML.\@ It provides tools for data preprocessing, model training, and data analysis. This serves as the primary library for implementing the models such as Logistic Regression, Random Forest, and LinearSVC, as well as evaluation metrics such as accuracy, precision recall curve, and brier score loss.
+\textbf{\texttt{scikit-learn:}} Scikit-learn is an open-source library built for ML.\@ It provides tools for data preprocessing, model training, and data analysis. This serves as the primary library for implementing the models such as Logistic Regression, Random Forest, and LinearSVC, as well as evaluation metrics such as accuracy, precision recall curve, and brier score loss.\\
 
-\textbf{\texttt{shap:}} The SHAP library provides tools for model interpretability through Shapley values. It is used to compute per-run feature contributions for the selected validation and test defendants under dataset and stochastic instability.
+\textbf{\texttt{shap:}} The SHAP library provides tools for model interpretability through Shapley values. It is used to compute per-run feature contributions for the selected validation and test defendants under dataset and stochastic instability.\\
 
-\textbf{\texttt{xgboost:}} The XGBoost Python library was built for high-efficiency implementation of gradient boosting. Because scikit-learn does not provide the XGBoost model and its methods, the study sources it from the xgboost library.
+\textbf{\texttt{xgboost:}} The XGBoost Python library was built for high-efficiency implementation of gradient boosting. Because scikit-learn does not provide the XGBoost model and its methods, the study sources it from the xgboost library.\\
 
 \subsection{Implementation}
-Figure 1 presents the flow of the proposed methodology for analyzing the instability within ML models used in RRP.\@
+Figure~\ref{fig:Proposed Methodology Implementation} shows how the experiment moves from the data and repeated model fits to prediction metrics and interpretation.
 
 \begin{figure}[ht]
 \centering
@@ -334,14 +346,14 @@ Figure 1 presents the flow of the proposed methodology for analyzing the instabi
 
 \begin{enumerate}
   \item \textbf{Dataset Importing and Processing:}
-  The dataset is imported using the \texttt{datasets} library from HuggingFace. Since the source already contains separate training and test datasets, the program imports each dataset into panda DataFrames where the test dataset is fixed throughout all experiments and the training dataset is used for repeated model training.
+  The \texttt{datasets} library loads the prepared training and test partitions from Hugging Face, and pandas stores them as DataFrames. The training partition supplies the fold-specific fits; the same test partition is used in every experiment.
 
-  Because the selected version of the COMPAS Recidivism Dataset has already been one-hot encoded and prepared for ML use, only minimal preprocessing is required, specifically Feature standardization using \texttt{StandardScaler}. The scaler is fit on the training data and subsequently applied to the evaluation data using the same parameters to prevent data leakage. This preprocessing step is performed prior to model training and remains fixed across all Dataset and Stochastic iterations.
+  The prepared data is already one-hot encoded. Before fitting, \texttt{StandardScaler} is fit on each training partition and then applied to its validation and test data using the same means and scales. This keeps preprocessing within the training data and fixed across repeated runs.
 
-  Before repeated training, each model is fitted once on the original, non-bootstrap training partition in each K-fold split, using a fixed random state $s = 42$. These fold-specific predictions serve as reference predictions for the instability metrics.
+  Before performing repeated training procedures, each model is fitted once on the original, non-bootstrap training partition in each K-fold split, using a fixed random state $s = 42$. These fold-specific predictions serve as reference predictions for the instability metrics.
 
   \item \textbf{Model Training For Dataset Instability:}
-  To evaluate dataset instability, the study employs bootstrap resampling approach~\cite{efron2000bootstrap}, which is a sampling method that generates proxy datasets by repeatedly drawing samples with replacement from the original dataset. This allows the study to simulate how model predictions may change under different possible versions of the same dataset. Moreover, bootstrapped resampling was also used by Riley and Collins~\cite{riley2023stability} in their study. The same hyperparameters is held constant across all bootstrap iterations.
+  Dataset instability is studied with bootstrap resampling: each replicate draws observations with replacement from a fold training partition, following the general bootstrap method~\cite{efron2000bootstrap}. Riley and Collins use bootstrap refitting to assess prediction stability as well~\cite{riley2023stability}. Model settings remain fixed within each configuration so the training sample is the planned source of change.
 
   For each fold, 100 bootstrap samples are drawn with replacement from that fold's training partition. Each sample has the same size as its source partition but differs in its observations, with some repeated and others omitted. The bootstrap generator and model random states use the fixed seed $s = 42$ in the dataset-instability experiments.
 
@@ -352,20 +364,20 @@ Figure 1 presents the flow of the proposed methodology for analyzing the instabi
   \item \textbf{Model Training For Stochastic Instability:}
   To evaluate stochastic instability, models are retrained with different random states while using the same training partition within each fold. This follows the repeated-run approach used by Lopez-Martinez et al.~\cite{lopez2022instability}.
 
-  Each model is trained for 10 runs using the predefined seed set $S = \{1,\dots,10\}$. The seed is supplied through the model's random-state setting; it does not necessarily affect every model's training process.
+  Each model is trained for 10 runs using the predefined seed set $S = \{1,\dots,10\}$. The seed is supplied through the model's random-state setting.
 
-  Two saved configurations are compared. In the induced-randomness off configuration, the library defaults are retained for Logistic Regression (\texttt{lbfgs}), LinearSVC's \texttt{dual} setting, and XGBoost's row and column sampling (both 1.0). In the induced-randomness onconfiguration, Logistic Regression uses \texttt{saga}, LinearSVC uses \texttt{dual=True}, and XGBoost uses \texttt{subsample=0.8} and \texttt{colsample\_by\_tree=0.8}. Random Forest and MLP retain their existing random-state-driven procedures. The induced-randomness oncomparison therefore changes some model training configurations in addition to varying seeds, and differences between the two settings cannot be attributed to seed variation alone.
+  Two saved configurations are compared. In the randomness-induced off configuration, the library defaults are retained for Logistic Regression (\texttt{lbfgs}), LinearSVC's \texttt{dual} setting, and XGBoost's row and column sampling (both 1.0). In the randomness-induced on configuration, Logistic Regression uses \texttt{saga}, LinearSVC uses \texttt{dual=True}, and XGBoost uses \texttt{subsample=0.8} and \texttt{colsample\_bytree=0.8}. Random Forest and MLP retain their existing random-state-driven procedures. The randomness-induced on comparison therefore changes some model training configurations in addition to varying seeds.
 
   After each training run, predictions are generated for the corresponding validation fold and the fixed test dataset. Since the training partition is unchanged within each fold, differences across runs reflect any effects of the varied random state under the model's current configuration.
 
-  Similar to the dataset instability procedure, all predictions is stored in structured CSV files, where each column corresponds to a specific training run with a distinct random seed. This format enables direct comparison of predictions across runs at the individual level.
+  Predictions are saved in structured CSV files, with a column for each run. These files preserve the case-level outputs needed to compare scores, labels, and rankings across runs.
 
   By repeating this process across multiple random seeds, the study generates a distribution of predictions for each test instance under stochastic conditions. These distributions are then used in the later stages of the methodology.
 
   \item \textbf{Evaluating Model Instability, Performance, Fairness, and Reliability:}
   Following the repeated training procedures for both dataset and stochastic instability, the study evaluates each model using a combination of instability, performance, and reliability metrics for both dataset and stochastic instability.
 
-  For each fold, pooled absolute prediction errors are summarized by their 2.5th and 97.5th percentiles, mean, and median. These quantiles describe the pooled error distribution and do not represent per-defendant prediction intervals.
+  For each fold, pooled absolute prediction errors are summarized by their 2.5th and 97.5th percentiles, mean, and median.
 
   To measure deviation in predicted scores, MAPE is computed for each defendant relative to the experiment-specific reference prediction. In the dataset experiment this is the original-data model; in the stochastic experiment it is the across-run mean. Higher values indicate greater deviation from that reference.
 
@@ -373,33 +385,33 @@ Figure 1 presents the flow of the proposed methodology for analyzing the instabi
 
   The study also evaluates ranking instability using the Top-K Jaccard Similarity. For each run, the top K\% of individuals with the highest predicted risk scores is identified, and the overlap between these sets across runs is measured. Lower similarity values indicate greater inconsistency in identifying high-risk individuals.
 
-  The Brier Score and ROC-AUC is computed for every run separately within each fold and evaluation set (Validation and Test). For each fold, the mean and sample standard deviation across that fold's runs is reported. For Brier Score, the within-fold SD describes run-to-run variability in probabilistic error; calibration is assessed from the reliability curves. Fold-level summaries remain separate; no overall mean or standard deviation across folds is calculated.
+  The Brier score and ROC-AUC are computed for every run separately within each fold and evaluation set (Validation and Test). For each fold, the mean and sample standard deviation across that fold's runs are reported. For Brier Score, the within-fold SD describes run-to-run variability in probabilistic error; calibration is assessed from the reliability curves. Fold-level summaries remain separate; no overall mean or standard deviation across folds is calculated.
 
-  In addition to instability, model performance is evaluated to ensure that stability is considered alongside predictive effectiveness. Higher within-fold run variability in ROC-AUC indicate instability in model performance. Moreover, calibration plots is generated separately for each fold to assess how well the predicted scores align with the observed outcomes. These plots compare predicted risk scores with actual recidivism frequencies, where a curve close to the diagonal indicates well-calibrated predictions. Deviations from this diagonal suggest overestimation or underestimation of risk. While primarily used as a visual diagnostic tool, calibration plots provide complementary insight into the reliability of probability estimates across different models and training conditions.
+  In addition to instability, model performance is evaluated to ensure that stability is considered alongside predictive effectiveness. Higher within-fold run variability in ROC-AUC indicates instability in model performance. Moreover, calibration plots are generated separately for each fold to assess how well the predicted scores align with the observed outcomes. These plots compare predicted risk scores with actual recidivism frequencies, where a curve close to the diagonal indicates well-calibrated predictions. Deviations from this diagonal suggest overestimation or underestimation of risk. While primarily used as a visual diagnostic tool, calibration plots provide complementary insight into the reliability of probability estimates across different models and training conditions.
 
   The study also incorporates a fairness metric based on false positive rate (FPR) differences across groups to assess potential disparities in error behavior among different demographic groups. Specifically, the False Positive Rate (FPR) measures the proportion of individuals incorrectly classified as high risk among those who do not reoffend, and the difference in FPR between groups is used to quantify disparity in misclassification rates. This provides a group-level assessment of whether the model disproportionately produces false alarms for certain populations.
 
-  Furthermore, the study adapts Model Reliability for Individual Prediction (MRIP) to binary outcomes by measuring the share of labeled training neighbors within a standardized radius of each selected validation or test case for which the model's probability error is at most 0.15. Because these neighbors are drawn from the model's training partition, the measure is treated as a selected-case local diagnostic rather than an independent reliability estimate.
+  Furthermore, the study adapts Model Reliability for Individual Prediction (MRIP) to binary outcomes by measuring the share of labeled training neighbors within a standardized radius of each selected validation or test case for which the model's probability error is at most 0.15.
 
-  All computed metrics is summarized and compared across models and across both types of instability. These analyses enable the identification of patterns in instability behavior and provide a comprehensive assessment of how consistent, accurate, and reliable each model is under varying training conditions.
+  All computed metrics are summarized and compared across models and across both types of instability. These analyses enable the identification of patterns in instability behavior and provide a comprehensive assessment of how consistent, accurate, and reliable each model is under varying training conditions.
 
   \item \textbf{SHapley Additive exPlanations:}
-  SHAP values is computed for the first validation defendant in each fold and for the first defendant in the fixed test set. The same test defendant is evaluated in every fold. For each selected case, SHAP is computed for every bootstrap run in the dataset-instability experiment and every random-seed run in the stochastic-instability experiment, for Logistic Regression (LR), LinearSVC (LSVC), XGBoost (XGB), Random Forest (RF), and MLP.\@
+  SHAP values are computed for the first validation defendant in each fold and for the first defendant in the fixed test set. The same test defendant is evaluated in every fold. For each selected case, SHAP is computed for every bootstrap run in the dataset-instability experiment and every random-seed run in the stochastic-instability experiment, for Logistic Regression (LR), LinearSVC (LSVC), XGBoost (XGB), Random Forest (RF), and MLP.\@
 
   The explainer and reference data vary by model. For RF and XGB, TreeExplainer uses an interventional background sample of up to 100 training rows selected with random\_state=42 and explains positive-class probabilities. LR uses LinearExplainer with the full training fold as its reference. LSVC uses shap.Explainer with the calibrated model's \texttt{predict\_proba} function and the full training fold. MLP uses KernelExplainer with \texttt{predict\_proba}, a background sample of up to 100 training rows selected with random\_state=42, and \texttt{nsamples=100}.
 
-  The saved raw per-fold files contain the defendant ID, feature name, and one SHAP value column for each run. Post-analysis saves the signed mean SHAP value across runs for each selected defendant, feature, and fold. The generated beeswarm plots show run-wise contributions for the selected cases, while the summary figures in this chapter aggregate the saved signed means across folds. The study does not calculate a global mean absolute feature importance or a numeric run-wise standard deviation.
+  The saved raw per-fold files contain the defendant ID, feature name, and one SHAP value column for each run. Post-analysis saves the signed mean SHAP value across runs for each selected defendant, feature, and fold. The generated beeswarm plots show run-wise contributions for the selected cases, while the summary figures in this chapter aggregate the saved signed means across folds.
 
   The explainers do not use a common output space. LR LinearExplainer values are on the logistic model's linear output (log-odds) scale; RF and XGB TreeExplainer, calibrated LSVC, and MLP explain positive-class probabilities. SHAP magnitudes are consequently interpreted within each model and output scale, not compared directly across models.
 
   \item \textbf{Identifying Patterns and Relationships:}
-  After computing instability, performance, fairness, reliability, and SHAP-based feature contribution metrics,  the study proceeds with the analysis.
+  The metric outputs feed into a final comparison that follows the four study objectives.
 
-  First, instability metrics is compared across all models to determine which models exhibit higher levels of dataset and stochastic instability. This includes examining probability variability (MAPE and defendant-level prediction spread), disagreement with the reference classification (CII), and ranking instability (Top-K Jaccard Similarity). These comparisons allow the study to identify whether certain model types are more sensitive to data perturbations or stochastic factors.
+  First, instability metrics are compared across all models to identify which models show larger dataset or stochastic changes. This includes examining probability variability (MAPE and defendant-level prediction spread), disagreement with the reference classification (CII), and ranking instability (Top-K Jaccard Similarity). These comparisons allow the study to identify whether certain model types are more sensitive to data perturbations or stochastic factors.
 
   Following the analysis of each model's instability sensitivity to dataset and stochastic factors, the study contextualizes the instability metrics of its corresponding instability type with its respective computed performance, fairness, reliability, and feature contribution metrics.
 
-  Model instability is compared to performance metrics to identify relationships and patterns between them such as  whether instability may affect model performance and accuracy.
+  Performance measures are compared with instability measures to see whether score movement occurs alongside changes in predictive quality.
 
   The study also examines the relationship between instability and fairness in terms of the FPR differences across demographic groups. This enables a group-level evaluation of whether the model generates disproportionately higher false positive predictions for specific demographics, providing a more nuanced perspective on fairness than what is captured by overall accuracy or other aggregate performance measures.
 
@@ -407,9 +419,11 @@ Figure 1 presents the flow of the proposed methodology for analyzing the instabi
 
   Performance, fairness, and reliability metrics also provide context to model instability, identifying whether a model with either high or low instability is valid for RRP when considering its performance, fairness, and reliability metrics.
 
-  SHAP outputs is reviewed for the selected validation and test defendants. The analysis examines the per-run signed feature contributions and their signed mean within each fold, interpreting them on the output scale used by each model. It does not treat these values as global feature-importance or variability summaries, and raw magnitudes are not compared directly across models.
+  SHAP outputs are reviewed for the selected validation and test defendants. The analysis examines the per-run signed feature contributions and their signed mean within each fold, interpreting them on the output scale used by each model.
 
-  Finally, the results from all analyses is synthesized to provide a comprehensive understanding of the overall instability of each model.
+  Finally, the results from all analyses are synthesized to provide a comprehensive understanding of the overall instability of each model.
 \end{enumerate}
+
+The outputs of each step are passed to the next: standardized fold data feed the model fits; saved models generate validation and test probabilities; and those predictions feed the instability, performance, fairness, and reliability calculations. Per-run prediction and metric files preserve the comparison at the individual level, while summary figures present the fold-level patterns. The study interprets results using the defined metric formulas and their stated references, thresholds, groups, and evaluation partitions. The main outputs answer Objectives 1 and 2 through the two instability experiments, Objective 3 through the cross-model metric comparison, and Objective 4 through the synthesis with model structure and SHAP.
 \newpage
 
