@@ -4,6 +4,7 @@ import shap
 
 from sklearn.neighbors import NearestNeighbors
 from sklearn.preprocessing import StandardScaler
+from model_routing import model_family, requires_scaling
 
 # Constant variables
 MRIP_EPSILON = 0.15
@@ -43,7 +44,7 @@ def MRIP(
         else:
             X_star = (
                 X_ref_scaled[neighbor_indices]
-                if model_name in ['LR', 'LSVC', 'MLP']
+                if requires_scaling(model_name)
                 else X_ref.iloc[neighbor_indices]
             )
             y_star = np.asarray(y_ref)[neighbor_indices]
@@ -106,7 +107,8 @@ def get_shap_values(
     nth_run,
     run_label='Run'
 ):
-    if model_name in ['RF', 'XGB']:
+    family = model_family(model_name)
+    if family in ['RF', 'XGB']:
         X_ref_sample = shap.sample(
             X_ref,
             min(100, len(X_ref)),
@@ -120,8 +122,8 @@ def get_shap_values(
         )
         shap_values = explainer.shap_values(chosen_X_eval)
 
-    elif model_name in ['LR', 'LSVC']:        
-        if model_name == 'LSVC':
+    elif family in ['LR', 'LSVC']:
+        if family == 'LSVC':
             explainer = shap.Explainer(
                 trained_model.predict_proba,
                 X_ref,
@@ -136,7 +138,7 @@ def get_shap_values(
             )
             shap_values = explainer(chosen_X_eval).values
 
-    elif model_name == 'MLP':
+    elif family == 'MLP':
         # Smaller background dataset
         X_ref_sample = shap.sample(
             X_ref,

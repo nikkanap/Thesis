@@ -3,11 +3,11 @@ import numpy as np
 from sklearn.model_selection import KFold
 from sklearn.preprocessing import StandardScaler
 
-from models.LR import Logistic_Regression
+from models.LR import Logistic_Regression_Off, Logistic_Regression_On
 from models.RF import Random_Forest
-from models.XGB import XGBoost
+from models.XGB import XGBoost_Off, XGBoost_On
 from models.MLP import Multilayer_Perceptron
-from models.LSVC import Linear_SVC
+from models.LSVC import Linear_SVC_Off, Linear_SVC_On
 
 # Metrics
 from post_metrics import PostMetrics
@@ -17,6 +17,7 @@ import runtime_metrics as rm
 import csv_actions as csva
 import joblib_actions as jla
 import directory as dir
+from model_routing import requires_scaling
 
 # Constant variables
 FIXED_RANDOM_SEED = 42
@@ -80,12 +81,11 @@ class StochasticInstability:
             self.generate_predictions()
         self.generate_metrics(force_reset)
             
-            
     # ================
     # GETTER FUNCTIONS
     # ================
     
-    # 🗹 Gets the k fold split data
+    # Gets the k fold split data
     def get_k_split_data(self):
         print('\n===== SPLITTING DATA TO K FOLDS =====')
         
@@ -119,7 +119,7 @@ class StochasticInstability:
             'val_ids_fold_list': val_ids_fold_list 
         }
 
-    # 🗹 Gets scaled version of the data as an array
+    # Gets scaled version of the data as an array
     def get_X_scaled(self):
         print('\n===== SCALED VERSIONS =====')
         scaled_X_train_split_list = []
@@ -149,7 +149,7 @@ class StochasticInstability:
             transf_X_test_list
         ]
     
-    # 🗹 Initializes the class' variables through a provided dictionary
+    # Initializes the class' variables through a provided dictionary
     def init_data_dict(self, data, force_reset=False):
             if force_reset:
                 for key, value in data.items():
@@ -172,7 +172,7 @@ class StochasticInstability:
     # MODEL-RELATED FUNCTIONS
     # =======================
 
-    # 🗹 Gets the trained models as an array
+    # Gets the trained models as an array
     def train_models(self):
         print('\n===== TRAINING MODELS =====')
         
@@ -187,7 +187,16 @@ class StochasticInstability:
         )
         
         # XGBoost
-        XGBoost(
+        XGBoost_Off(
+            self.X_train_split_list,
+            self.y_train_split_list,
+            NO_OF_FOLDS,
+            NO_OF_RANDOM_SEEDS,
+            INSTABILITY_TYPE,
+            self.models_dir
+        )
+        
+        XGBoost_On(
             self.X_train_split_list,
             self.y_train_split_list,
             NO_OF_FOLDS,
@@ -197,7 +206,16 @@ class StochasticInstability:
         )
             
         # Logistic Regression
-        Logistic_Regression(
+        Logistic_Regression_Off(
+            self.scaled_X_train_split_list,
+            self.y_train_split_list,
+            NO_OF_FOLDS,
+            NO_OF_RANDOM_SEEDS,
+            INSTABILITY_TYPE, 
+            self.models_dir
+        )
+        
+        Logistic_Regression_On(
             self.scaled_X_train_split_list,
             self.y_train_split_list,
             NO_OF_FOLDS,
@@ -207,7 +225,16 @@ class StochasticInstability:
         )
         
         # Linear SVC (SVM)
-        Linear_SVC(
+        Linear_SVC_Off(
+            self.scaled_X_train_split_list,
+            self.y_train_split_list,
+            NO_OF_FOLDS,
+            NO_OF_RANDOM_SEEDS,
+            INSTABILITY_TYPE, 
+            self.models_dir
+        )
+        
+        Linear_SVC_On(
             self.scaled_X_train_split_list,
             self.y_train_split_list,
             NO_OF_FOLDS,
@@ -226,14 +253,14 @@ class StochasticInstability:
             self.models_dir
         )
 
-    # 🗹 Gets the predictions from the trained models
+    # Gets the predictions from the trained models
     def generate_predictions(self):
         for eval_name in EVAL_NAMES:
             for model_name in MODEL_NAMES:
                 print(f'Model: {model_name}')
                 
                 for fold_id in range(1, NO_OF_FOLDS + 1):
-                    if model_name in ['LR', 'LSVC', 'MLP']:
+                    if requires_scaling(model_name):
                         X_eval = (
                             self.transf_X_val_list[fold_id-1]
                             if eval_name == 'Validation'
@@ -261,7 +288,7 @@ class StochasticInstability:
     # METRIC-SPECIFIC
     # ===============      
     
-    # 🗹 Gets all metric results  
+    # Gets all metric results  
     def generate_metrics(self, force_reset=False):
         print('\n===== METRICS =====')
         
@@ -286,13 +313,13 @@ class StochasticInstability:
         
         pm.classification_instability_index()
         pm.top_k_jaccard()
+        
         pm.demographic_false_positive_rate()
         self.generate_mrip_results()
-        
         self.generate_shap_values()
         pm.shap_analysis()
     
-    # 🗹 Gets the MRIP results   
+    # Gets the MRIP results   
     def generate_mrip_results(self):        
         for eval_name in EVAL_NAMES:
             for model_name in MODEL_NAMES:
@@ -339,7 +366,7 @@ class StochasticInstability:
                 csv_path = f'{mrip_dir}/MRIP_{model_name}_{eval_name}.csv'
                 rm.save_mrip_results(records, csv_path, run_label='Random Seed')
         
-    # 🗹 Generates the raw SHAP values for SHAP analysis (FIX THIS)
+    # Generates the raw SHAP values for SHAP analysis (FIX THIS)
     def generate_shap_values(self):
         feature_names = self.X_train.columns
         
@@ -357,7 +384,7 @@ class StochasticInstability:
                         else [self.test_ids[0]]
                     )
                     
-                    if model_name in ['LR', 'LSVC', 'MLP']:
+                    if requires_scaling(model_name):
                         X_ref = self.scaled_X_train_split_list[fold_id-1]
                         chosen_X_eval = (
                             self.transf_X_val_list[fold_id-1][:1]

@@ -25,6 +25,7 @@ import runtime_metrics as rm
 import csv_actions as csva
 import joblib_actions as jla
 import directory as dir
+from model_routing import requires_scaling
 
 # Constant variables
 FIXED_RANDOM_SEED = 42
@@ -100,12 +101,11 @@ class DatasetInstability:
             self.ensure_original_models_and_predictions()
         self.generate_metrics(force_reset)
    
-            
     # ================
     # GETTER FUNCTIONS
     # ================
     
-    # 🗹 Gets the k fold split data
+    # Gets the k fold split data
     def get_k_split_data(self):
         print('\n===== SPLITTING DATA TO K FOLDS =====')
 
@@ -139,7 +139,7 @@ class DatasetInstability:
             'val_ids_fold_list': val_ids_fold_list
         }
 
-    # 🗹 Gets scaled version of the data as an array
+    # Gets scaled version of the data as an array
     def get_X_scaled(self):
         print('\n===== SCALED VERSIONS =====')
         scaled_X_boot_list = []
@@ -197,7 +197,7 @@ class DatasetInstability:
 
         return scaled_X_train_list, transf_X_val_list, transf_X_test_list
     
-    # 🗹 Gets the bootstrap training data as an array 
+    # Gets the bootstrap training data as an array 
     def get_bootstrap_data(self):
         print('\n===== BOOTSTRAPPING =====')
         X_boot_list = []
@@ -239,7 +239,7 @@ class DatasetInstability:
             'y_boot_list': y_boot_list 
         }
     
-    # 🗹 Initializes the class' variables through a provided dictionary
+    # Initializes the class' variables through a provided dictionary
     def init_data_dict(self, data, force_reset=False):
         if force_reset:
             for key, value in data.items():
@@ -262,7 +262,7 @@ class DatasetInstability:
     # MODEL-RELATED FUNCTIONS
     # =======================
     
-    # 🗹 Gets the trained models as an array
+    # Gets the trained models as an array
     def train_models(self):
         print('===== TRAINING MODELS =====')
         
@@ -353,16 +353,20 @@ class DatasetInstability:
 
         self.train_original_models(force=True)
 
+    # Fit each configured model on the original, non-bootstrap fold split.
     def train_original_models(self, force=False):
-        """Fit one non-bootstrap reference model on each original fold split."""
         model_factories = {
-            'LR': lambda: LogisticRegression(
+            'LR_OFF': lambda: LogisticRegression(
                 max_iter=1000, random_state=FIXED_RANDOM_SEED
+            ),
+            'LR_ON': lambda: LogisticRegression(
+                solver='saga', max_iter=1000,
+                random_state=FIXED_RANDOM_SEED,
             ),
             'RF': lambda: RandomForestClassifier(
                 n_estimators=100, random_state=FIXED_RANDOM_SEED
             ),
-            'XGB': lambda: xgb.XGBClassifier(
+            'XGB_OFF': lambda: xgb.XGBClassifier(
                 objective='binary:logistic',
                 max_depth=3,
                 learning_rate=0.1,
@@ -370,8 +374,23 @@ class DatasetInstability:
                 enable_categorical=False,
                 random_state=FIXED_RANDOM_SEED,
             ),
-            'LSVC': lambda: CalibratedClassifierCV(
+            'XGB_ON': lambda: xgb.XGBClassifier(
+                objective='binary:logistic',
+                max_depth=3,
+                learning_rate=0.1,
+                n_estimators=100,
+                subsample=0.8,
+                colsample_bytree=0.8,
+                enable_categorical=False,
+                random_state=FIXED_RANDOM_SEED,
+            ),
+            'LSVC_OFF': lambda: CalibratedClassifierCV(
                 LinearSVC(random_state=FIXED_RANDOM_SEED),
+                method='sigmoid',
+                cv=5,
+            ),
+            'LSVC_ON': lambda: CalibratedClassifierCV(
+                LinearSVC(dual=True, random_state=FIXED_RANDOM_SEED),
                 method='sigmoid',
                 cv=5,
             ),
@@ -381,8 +400,6 @@ class DatasetInstability:
                 random_state=FIXED_RANDOM_SEED,
             ),
         }
-        scaled_models = {'LR', 'LSVC', 'MLP'}
-
         print('===== TRAINING ORIGINAL REFERENCE MODELS =====')
         for model_name in MODEL_NAMES:
             model_dir = f'{self.models_dir}/{model_name}'
@@ -394,7 +411,7 @@ class DatasetInstability:
 
                 X_train = (
                     self.original_scaled_X_train_list[fold_id - 1]
-                    if model_name in scaled_models
+                    if requires_scaling(model_name)
                     else self.X_train_split_list[fold_id - 1]
                 )
                 y_train = self.y_train_split_list[fold_id - 1]
@@ -403,8 +420,8 @@ class DatasetInstability:
                 joblib.dump(model, model_path)
         print()
 
+    # Create the original-fit baseline when loading an older run.
     def ensure_original_models_and_predictions(self):
-        """Create the original-fit baseline when loading an older run."""
         model_paths = [
             f'{self.models_dir}/{model_name}/Fold_{fold_id}_Original.joblib'
             for model_name in MODEL_NAMES
@@ -428,14 +445,14 @@ class DatasetInstability:
             f'{eval_name}_{fold_id}.csv'
         )
 
-    # 🗹 Gets the predictions from the trained models
+    # Gets the predictions from the trained models
     def generate_predictions(self):
         for eval_name in EVAL_NAMES:
             for model_name in MODEL_NAMES:
                 print(f'Model: {model_name}')
                 
                 for fold_id in range(1, NO_OF_FOLDS+1):
-                    if model_name in ['LR', 'LSVC', 'MLP']:
+                    if requires_scaling(model_name):
                         transf_X_eval_fold = (
                             self.transf_X_val_list[fold_id-1]
                             if eval_name == 'Validation'
@@ -453,7 +470,7 @@ class DatasetInstability:
                         
                         X_eval = (
                             transf_X_eval_fold[b-1]
-                            if model_name in ['LR', 'LSVC', 'MLP']
+                            if requires_scaling(model_name)
                             else X_eval_fold
                         )
 
@@ -468,14 +485,13 @@ class DatasetInstability:
 
         self.generate_original_predictions()
 
+    # Save reference-model probabilities on each fold's eval subjects.
     def generate_original_predictions(self):
-        """Save reference-model probabilities on each fold's eval subjects."""
         dir.create_nested(self.predictions_dir)
-        scaled_models = {'LR', 'LSVC', 'MLP'}
         for eval_name in EVAL_NAMES:
             for model_name in MODEL_NAMES:
                 for fold_id in range(1, NO_OF_FOLDS + 1):
-                    if model_name in scaled_models:
+                    if requires_scaling(model_name):
                         X_eval = (
                             self.original_transf_X_val_list[fold_id - 1]
                             if eval_name == 'Validation'
@@ -505,7 +521,7 @@ class DatasetInstability:
     # METRIC-SPECIFIC FUNCTIONS
     # ========================= 
       
-    # 🗹 Gets all metric results  
+    # Gets all metric results  
     def generate_metrics(self, force_reset=False):
         print('\n===== METRICS =====')
         
@@ -534,13 +550,13 @@ class DatasetInstability:
         
         pm.classification_instability_index()
         pm.top_k_jaccard()
+        
         pm.demographic_false_positive_rate()
         self.generate_mrip_results()
-        
         self.generate_shap_values()
         pm.shap_analysis() 
     
-    # 🗹 Gets the MRIP results       
+    # Gets the MRIP results       
     def generate_mrip_results(self):                
         for eval_name in EVAL_NAMES:
             for model_name in MODEL_NAMES:
@@ -588,7 +604,7 @@ class DatasetInstability:
                 csv_path = f'{mrip_dir}/MRIP_{model_name}_{eval_name}.csv'
                 rm.save_mrip_results(records, csv_path, run_label='Bootstrap')
     
-    # 🗹 Generates the raw SHAP values for SHAP analysis
+    # Generates the raw SHAP values for SHAP analysis
     def generate_shap_values(self):
         feature_names = self.X_train.columns
         
@@ -614,7 +630,7 @@ class DatasetInstability:
                             end='\r'
                         )
                         
-                        if model_name in ['LR', 'LSVC', 'MLP']:
+                        if requires_scaling(model_name):
                             # Use scaled versions
                             X_ref = self.scaled_X_boot_list[fold_id-1][b-1]
                             chosen_X_eval = (
