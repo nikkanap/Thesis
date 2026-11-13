@@ -25,7 +25,7 @@ NO_OF_RANDOM_SEEDS = 10
 INSTABILITY_TYPE = 'Stochastic'
 
 # Constant lists
-MODEL_NAMES = ['LR', 'LSVC', 'XGB', 'RF', 'MLP']
+MODEL_NAMES = ['LR_OFF', 'LR_ON', 'LSVC_OFF', 'LSVC_ON', 'XGB_OFF', 'XGB_ON', 'RF', 'MLP']
 EVAL_NAMES = ['Validation', 'Test']
 
 class StochasticInstability:
@@ -45,7 +45,6 @@ class StochasticInstability:
         self.data_dir = f'data/{INSTABILITY_TYPE}'
         if force_reset: 
             dir.clear_nested(self.data_dir)
-            
             self.init_data_dict(dataset, force_reset)
                     
             split_data = self.get_k_split_data()
@@ -279,11 +278,12 @@ class StochasticInstability:
         pm.roc_auc()
         pm.brier_score()
         pm.calibration_curve()
-        pm.supplementary_classification_metrics()
+        pm.supplementary_metrics()
+        
         pm.per_defendant_prediction_variability()
-        pm.ninety_five_prediction_error()
-        pm.ninety_five_prediction_error()
-        pm.mean_absolute_prediction_error()
+        pm.mean_prediction_vs_defendant_sd_plot()
+        pm.per_run_mean_absolute_error()
+        
         pm.classification_instability_index()
         pm.top_k_jaccard()
         pm.demographic_false_positive_rate()

@@ -11,11 +11,11 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.neural_network import MLPClassifier
 import xgboost as xgb
 
-from models.LR import Logistic_Regression
+from models.LR import Logistic_Regression_Off, Logistic_Regression_On
 from models.RF import Random_Forest
-from models.XGB import XGBoost
+from models.XGB import XGBoost_Off, XGBoost_On
 from models.MLP import Multilayer_Perceptron
-from models.LSVC import Linear_SVC
+from models.LSVC import Linear_SVC_Off, Linear_SVC_On
 
 # Metrics
 from post_metrics import PostMetrics
@@ -33,7 +33,7 @@ NO_OF_BOOTSTRAPS = 100
 INSTABILITY_TYPE = 'Dataset'
 
 # Constant lists
-MODEL_NAMES = ['LR', 'LSVC', 'XGB', 'RF', 'MLP']
+MODEL_NAMES = ['LR_OFF', 'LR_ON', 'LSVC_OFF', 'LSVC_ON', 'XGB_OFF', 'XGB_ON', 'RF', 'MLP']
 EVAL_NAMES = ['Validation', 'Test']
 
 class DatasetInstability:
@@ -278,7 +278,17 @@ class DatasetInstability:
         )
         
         # XGBoost
-        XGBoost(
+        XGBoost_Off(
+            self.X_boot_list,
+            self.y_boot_list,
+            NO_OF_FOLDS,
+            NO_OF_BOOTSTRAPS,
+            INSTABILITY_TYPE, 
+            self.models_dir,
+            FIXED_RANDOM_SEED
+        )
+        
+        XGBoost_On(
             self.X_boot_list,
             self.y_boot_list,
             NO_OF_FOLDS,
@@ -289,7 +299,17 @@ class DatasetInstability:
         )
             
         # Logistic Regression
-        Logistic_Regression(
+        Logistic_Regression_Off(
+            self.scaled_X_boot_list,
+            self.y_boot_list,
+            NO_OF_FOLDS,
+            NO_OF_BOOTSTRAPS,
+            INSTABILITY_TYPE, 
+            self.models_dir,
+            FIXED_RANDOM_SEED
+        )
+        
+        Logistic_Regression_On(
             self.scaled_X_boot_list,
             self.y_boot_list,
             NO_OF_FOLDS,
@@ -300,7 +320,17 @@ class DatasetInstability:
         )
         
         # Linear SVC (SVM)
-        Linear_SVC(
+        Linear_SVC_Off(
+            self.scaled_X_boot_list,
+            self.y_boot_list,
+            NO_OF_FOLDS,
+            NO_OF_BOOTSTRAPS,
+            INSTABILITY_TYPE, 
+            self.models_dir,
+            FIXED_RANDOM_SEED
+        )
+        
+        Linear_SVC_On(
             self.scaled_X_boot_list,
             self.y_boot_list,
             NO_OF_FOLDS,
@@ -492,22 +522,23 @@ class DatasetInstability:
         pm.roc_auc()
         pm.brier_score()
         pm.calibration_curve()
-        pm.supplementary_classification_metrics()
+        pm.supplementary_metrics()
+        
         pm.per_defendant_prediction_variability()
-        pm.ninety_five_prediction_error()
+        pm.mean_prediction_vs_defendant_sd_plot()
+        pm.per_run_mean_absolute_error() 
+        
         pm.mean_absolute_prediction_error()
         pm.mape_instability_plot()
         pm.prediction_instability_scatter()
-        pm.classification_instability_index()
-        pm.ninety_five_prediction_error()
-        pm.mean_absolute_prediction_error()
+        
         pm.classification_instability_index()
         pm.top_k_jaccard()
         pm.demographic_false_positive_rate()
         self.generate_mrip_results()
         
         self.generate_shap_values()
-        pm.shap_analysis()  
+        pm.shap_analysis() 
     
     # 🗹 Gets the MRIP results       
     def generate_mrip_results(self):                
