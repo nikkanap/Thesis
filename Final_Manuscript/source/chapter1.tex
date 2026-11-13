@@ -239,7 +239,7 @@ A risk score can summarize patterns in a large set of records, but its value dep
 
 This leaves practical questions for the five ML classifiers examined here. How much do their scores, classifications, and high-risk rankings change under bootstrap resampling and repeated random seeds? Do those changes differ across model structures and the randomness-induced off and on configurations? How do the observed patterns sit beside predictive performance, group false-positive rates, reliability, and feature contributions?
 
-This study addresses these questions by measuring dataset and stochastic instability, comparing the five models across prediction dimensions, and placing the results alongside performance, fairness, reliability, model structure, and SHAP explanations for selected cases. The goal is to make the changes visible and understand what the combined evidence can tell us about predictive inconsistency.
+This study addresses these questions by measuring dataset and stochastic instability, comparing the five models across prediction dimensions, and placing the results alongside performance, fairness, reliability, model structure, and SHAP explanations for selected cases. The goal is to make the changes visible and understand what the combined evidence can tell us about model instability.
 
 % ✅ General Objective and Specific Objectives
 \section{Objectives of the Study}
@@ -249,7 +249,7 @@ This study addresses these questions by measuring dataset and stochastic instabi
  \item Assess dataset instability using bootstrap samples within K-fold training partitions.
  \item Assess stochastic instability by retraining models with different random seeds across K-fold training partitions.
  \item Compare instability across the selected models and evaluate performance, fairness, and reliability using validation and test predictions.
- \item Synthesize dataset and stochastic instability, performance, fairness, reliability, model structure, and SHAP findings to explain patterns of predictive inconsistency.
+ \item Synthesize dataset and stochastic instability, performance, fairness, reliability, model structure, and SHAP findings to explain patterns of model instability.
 \end{enumerate}
 
 \section{Significance of the Study}
