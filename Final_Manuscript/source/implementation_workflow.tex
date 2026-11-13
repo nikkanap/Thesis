@@ -1,0 +1,59 @@
+% Editable workflow figure; included within the Chapter 3 figure environment.
+\begingroup
+\footnotesize
+\setlength{\fboxsep}{6pt}
+\fbox{\begin{minipage}{0.90\linewidth}
+\centering
+\textbf{PREPARED DATA AND COMMON DESIGN}\\[0.2em]
+One-hot-encoded COMPAS features and binary outcomes; fixed test partition.\\
+Ten matched training/validation folds; eight configurations:\\
+LR off/on, LSVC off/on, XGBoost off/on, RF, and MLP.
+\end{minipage}}
+\par\vspace{0.2em}$\Downarrow$\par\vspace{0.2em}
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\fbox{\begin{minipage}[t]{0.88\linewidth}
+\centering
+\textbf{DATASET INSTABILITY}\\[0.2em]
+100 bootstrap samples per training fold.\\
+Model seed fixed at 42.\\
+Fit preprocessing to each bootstrap sample.\\
+Fit one original-fold reference per configuration.
+\end{minipage}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\centering
+\fbox{\begin{minipage}[t]{0.88\linewidth}
+\centering
+\textbf{STOCHASTIC INSTABILITY}\\[0.2em]
+Ten seed-based fits per training fold.\\
+Seeds $1,\ldots,10$.\\
+Training observations and preprocessing fixed.\\
+Same eight configurations and evaluation cases.
+\end{minipage}}
+\end{minipage}
+\par\vspace{0.2em}$\Downarrow$\par\vspace{0.2em}
+\fbox{\begin{minipage}{0.90\linewidth}
+\centering
+\textbf{PREDICTIONS AND NUMERICAL MEASURES}\\[0.2em]
+Validation and fixed-test probabilities saved by configuration, fold, and run.\\
+Both experiments: individual spread, CII, Top-$K$ overlap, performance, and group FPRs.\\
+Dataset only: original-model MAPE and original-versus-bootstrap comparisons.
+\end{minipage}}
+\par\vspace{0.2em}$\Downarrow$\par\vspace{0.2em}
+\fbox{\begin{minipage}{0.90\linewidth}
+\centering
+\textbf{VISUAL DIAGNOSTICS AND SELECTED CASES}\\[0.2em]
+Mean probability--SD, CII, calibration, ROC, and distribution plots.\\
+MRIP and SHAP for the same selected validation and test defendants across fits.
+\end{minipage}}
+\par\vspace{0.2em}$\Downarrow$\par\vspace{0.2em}
+\fbox{\begin{minipage}{0.90\linewidth}
+\centering
+\textbf{COMPARISON AND INTERPRETATION}\\[0.2em]
+Compare instability within each perturbation design and configuration.\\
+Interpret patterns alongside performance, group errors, local reliability,\\
+selected-case contributions, and model structure.
+\end{minipage}}
+\par
+\endgroup
