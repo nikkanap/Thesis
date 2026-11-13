@@ -30,29 +30,32 @@ RACE_NAMES = [
     'race:Hispanic',
     'race:Other'
 ]
-MODEL_NAMES = [ 'LR', 'RF', 'LSVC', 'XGB', 'MLP' ]
+MODEL_NAMES = ['LR_OFF', 'LR_ON', 'LSVC_OFF', 'LSVC_ON', 'XGB_OFF', 'XGB_ON', 'RF', 'MLP']
 EVAL_NAMES = [ 'Validation', 'Test'] 
 
-
+#Summarize y values across equally populated, x-ordered bins.
 def _ordered_bin_summary(x_values, y_values, n_bins=10, percentiles=(25, 75)):
-    """Summarize y values across equally populated, x-ordered bins."""
     x_values = np.asarray(x_values, dtype=float)
     y_values = np.asarray(y_values, dtype=float)
+    
     finite = np.isfinite(x_values) & np.isfinite(y_values)
     x_values = x_values[finite]
     y_values = y_values[finite]
+    
     if not len(x_values):
         return tuple(np.array([]) for _ in range(4))
 
     order = np.argsort(x_values)
     bins = np.array_split(order, min(n_bins, len(order)))
     centers, medians, lowers, uppers = [], [], [], []
+    
     for indices in bins:
         centers.append(float(np.median(x_values[indices])))
         medians.append(float(np.median(y_values[indices])))
         lower, upper = np.percentile(y_values[indices], percentiles)
         lowers.append(float(lower))
         uppers.append(float(upper))
+        
     return tuple(np.asarray(values) for values in (centers, medians, lowers, uppers))
 
 class PostMetrics:
@@ -147,6 +150,7 @@ class PostMetrics:
         csv_path = f'{self.predictions_dir}/{model_name}_Predictions_{eval_name}_{fold_id}.csv'
         return csva.load_csv_data(csv_path)                       
 
+    # Gets the original predictions (from the original trained model)
     def get_original_predictions(self, model_name, eval_name, fold_id):
         csv_path = (
             f'{self.predictions_dir}/Original_{model_name}_Predictions_'
@@ -154,10 +158,10 @@ class PostMetrics:
         )
         return csva.load_csv_data(csv_path)['Original']
 
+    # Get the comparison predictions for instability metrics.
     def get_reference_predictions(
         self, model_name, eval_name, fold_id, predictions=None
     ):
-        """Get the comparison predictions for instability metrics."""
         if self.instability_type == 'Stochastic':
             if predictions is None:
                 predictions = self.get_predictions(model_name, eval_name, fold_id)
@@ -479,7 +483,7 @@ class PostMetrics:
             print()
     
     # Supplementary classification metrics
-    def supplementary_classification_metrics(self):
+    def supplementary_metrics(self):
         print('[Metric] Supplementary Classification Metrics')
         metric_name = 'Supplementary_Classification_Metrics'
         metric_columns = ['F1', 'Precision', 'Accuracy', 'FPR', 'TPR']
@@ -556,6 +560,13 @@ class PostMetrics:
                 print()
 
     # Prediction instability across defendants and model runs
+    """
+    🗹 Per Defendant Prediction Variability
+    - Summarizes each defendant's empirical prediction distribution.
+    - Adapted from Dusenberry et al. (2020)
+    - For R equally weighted fits, use SD_i = sqrt(mean_r((p_ir - mean_i)^2)). This explicitly chooses denominator R (ddof=0); 
+    - Across-defendant summaries and percentile intervals are additional diagnostics.
+    """
     def per_defendant_prediction_variability(self):
         print('[Metric] Per-Defendant Prediction Variability')
         metric_name = 'Per_Defendant_Prediction_Variability'
@@ -577,11 +588,8 @@ class PostMetrics:
                     run_values = predictions.to_numpy(dtype=float)
                     
                     mean_predictions = np.mean(run_values, axis=1)
-                    sd_predictions = (
-                        np.std(run_values, axis=1, ddof=1)
-                        if run_values.shape[1] > 1
-                        else np.zeros(run_values.shape[0], dtype=float)
-                    )
+                    # Dispersion over fits for each defendant, not over defendants.
+                    sd_predictions = np.std(run_values, axis=1, ddof=0)
                     
                     lower_95, upper_95 = np.percentile(run_values, [2.5, 97.5], axis=1)
                     interval_widths = upper_95 - lower_95
@@ -601,6 +609,7 @@ class PostMetrics:
                         'Fold': fold_id,
                         'Defendant_Count': len(defendant_ids),
                         'Run_Count': run_values.shape[1],
+                        'SD_DDOF': 0,
                         'Mean_Defendant_SD': float(np.mean(sd_predictions)),
                         'Median_Defendant_SD': float(np.median(sd_predictions)),
                         'P2_5_Defendant_SD': float(np.percentile(sd_predictions, 2.5)),
@@ -683,10 +692,73 @@ class PostMetrics:
             plt.close(fig)
             print()
 
-    # Instability metric
-    def ninety_five_prediction_error(self):
-        print('[Metric] 95 Prediction Error')
-        metric_name = '95_Prediction_Error'
+    def mean_prediction_vs_defendant_sd_plot(self):
+        """Plot per-defendant mean probability versus empirical SD across fits.
+
+        Follows Dusenberry et al. (2020), Figure 2. This study applies the
+        visualization to bootstrap fits as well as seed-based fits. Read the
+        saved variability results so the plotted SD uses the same denominator R.
+        Run per_defendant_prediction_variability() first.
+        """
+        print('[Plot] Mean Predicted Probability versus Per-Defendant SD')
+        metric_name = 'Per_Defendant_Prediction_Variability'
+
+        for eval_name in EVAL_NAMES:
+            for model_name in MODEL_NAMES:
+                metric_dir = f'{self.metrics_dir}/{metric_name}/{model_name}'
+                for fold_id in range(1, self.no_of_folds + 1):
+                    raw_path = self.generate_csv_path(
+                        metric_dir, model_name, metric_name, eval_name,
+                        custom_title='Raw', fold_id=fold_id,
+                    )
+                    variability = pd.read_csv(raw_path)
+                    means = variability['Mean_Prediction'].to_numpy(dtype=float)
+                    sds = variability['SD_Prediction'].to_numpy(dtype=float)
+                    outcomes = np.asarray(
+                        self.get_y_values(eval_name, fold_id)
+                    ).ravel()
+
+                    fig, ax = plt.subplots(figsize=(7, 6))
+                    for outcome, label, color in [
+                        (0, 'Observed non-recidivists', 'tab:blue'),
+                        (1, 'Observed recidivists', 'tab:orange'),
+                    ]:
+                        mask = outcomes == outcome
+                        if np.any(mask):
+                            ax.scatter(
+                                means[mask], sds[mask], s=18, alpha=0.4,
+                                edgecolors='none', color=color, label=label,
+                            )
+                    ax.set_xlim(0, 1)
+                    ax.set_ylim(0, max(0.01, float(np.max(sds)) * 1.1))
+                    ax.set_xlabel('Mean Predicted Probability Across Runs')
+                    ax.set_ylabel('Per-Defendant SD Across Runs')
+                    ax.set_title(
+                        f'{self.instability_type} - {model_name} - {eval_name}\n'
+                        f'Fold {fold_id} - Mean Predicted Probability versus SD'
+                    )
+                    ax.legend(loc='best', fontsize=8)
+                    ax.grid(alpha=0.2)
+                    fig.tight_layout()
+                    plot_path = (
+                        f'{metric_dir}/Mean_Prediction_SD_'
+                        f'{self.instability_type}_{eval_name}_Fold_{fold_id}.png'
+                    )
+                    fig.savefig(plot_path, dpi=300, bbox_inches='tight')
+                    plt.close(fig)
+
+    # Aggregate prediction error and its variability across fitted runs.
+    """
+    
+    Calculate MAE per run and summarize its central 95% empirical range.
+    🗹 Per Run Mean Absolute Error
+    - MAE_r = mean_i(abs(y_i - p_ir)), following Trick, Rothkopf, and Jakel (2023)
+    - Here p_ir is a predicted probability and y_i is the observed binary label. 
+    - The 2.5th and 97.5th percentiles across run-level MAEs are an additionaldescriptive summary used in this study.
+    """
+    def per_run_mean_absolute_error(self):
+        print('[Metric] Per-run Mean Absolute Error (MAE)')
+        metric_name = 'Per_Run_MAE'
 
         for eval_name in EVAL_NAMES:
             fold_model_errors = {
@@ -703,17 +775,17 @@ class PostMetrics:
                 )
                 summary_dict = {
                     'Fold': [],
-                    'Lower_95_Error': [],
-                    'Upper_95_Error': [],
-                    'Mean_Error': [],
-                    'Median_Error': [],
+                    'MAE_P2_5': [],
+                    'MAE_P97_5': [],
+                    'Mean_MAE': [],
+                    'Median_MAE': [],
                 }
                 fold_run_errors = []
 
                 for fold_id in range(1, self.no_of_folds + 1):
                     self.print_metric_progress(
                         eval_name, model_name, fold_id,
-                        '95% Prediction Error', 100
+                        'Per-run Mean Absolute Error (MAE)', 100
                     )
                     predictions = self.get_predictions(
                         model_name, eval_name, fold_id
@@ -736,14 +808,14 @@ class PostMetrics:
                     fold_model_errors[fold_id][model_name] = flat_mean_errors
 
                     summary_dict['Fold'].append(fold_id)
-                    summary_dict['Lower_95_Error'].append(
+                    summary_dict['MAE_P2_5'].append(
                         np.percentile(flat_mean_errors, 2.5)
                     )
-                    summary_dict['Upper_95_Error'].append(
+                    summary_dict['MAE_P97_5'].append(
                         np.percentile(flat_mean_errors, 97.5)
                     )
-                    summary_dict['Mean_Error'].append(np.mean(flat_mean_errors))
-                    summary_dict['Median_Error'].append(
+                    summary_dict['Mean_MAE'].append(np.mean(flat_mean_errors))
+                    summary_dict['Median_MAE'].append(
                         np.median(flat_mean_errors)
                     )
 
@@ -772,10 +844,11 @@ class PostMetrics:
                     box.set_alpha(0.45)
 
                 ax.set_xlabel('Fold')
-                ax.set_ylabel('Mean Absolute Prediction Error per Run')
+                ax.set_ylabel('Per-run Mean Absolute Error (MAE)')
                 ax.set_title(
-                    f'{self.instability_type} - {model_name} - 95% '
-                    f'Prediction Error Across Folds - {eval_name}'
+                    f'{self.instability_type} - {model_name} - Per-run MAE '
+                    f'Across Folds - {eval_name}\n'
+                    'Central 95% empirical range across runs'
                 )
                 ax.autoscale(axis='y', tight=True)
                 fig.tight_layout()
@@ -827,10 +900,11 @@ class PostMetrics:
                 fold_ids, [f'Fold {fold_id}' for fold_id in fold_ids]
             )
             ax.set_xlabel('Fold')
-            ax.set_ylabel('Mean Absolute Prediction Error per Run')
+            ax.set_ylabel('Per-run Mean Absolute Error (MAE)')
             ax.set_title(
-                f'{self.instability_type} - 95% Prediction Error '
-                f'Across Folds - {eval_name}'
+                f'{self.instability_type} - Per-run MAE '
+                f'Across Folds - {eval_name}\n'
+                'Central 95% empirical range across runs'
             )
             ax.legend(
                 handles=[
@@ -1026,9 +1100,11 @@ class PostMetrics:
                     per_defendant_mape = raw_df.groupby(
                         'Defendant_ID'
                     )['Absolute_Difference'].mean()
+                    # Match Per-Defendant Prediction Variability: empirical SD
+                    # across equally weighted fits (denominator R).
                     per_defendant_sd = raw_df.groupby(
                         'Defendant_ID'
-                    )['Run_Prediction'].std(ddof=1)
+                    )['Run_Prediction'].std(ddof=0)
 
                     fig, ax = plt.subplots(figsize=(7, 7))
                     ax.scatter(
@@ -1229,7 +1305,7 @@ class PostMetrics:
                         0.98,
                         0.97,
                         f'Defendants: {len(cii_individual):,}\n'
-                        f'Bootstrap fits: {predictions.shape[1]:,}\n'
+                        f'Runs: {predictions.shape[1]:,}\n'
                         f'Mean CII: {np.mean(cii_individual):.4f}',
                         transform=ax.transAxes,
                         ha='right',
