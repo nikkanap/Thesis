@@ -1,11 +1,5 @@
 \chapter{Methodology}
-The study evaluates dataset and stochastic instability in five supervised binary classifiers for recidivism risk prediction. Individual prediction changes are examined alongside predictive performance, racial-group false-positive rates, local reliability, and selected-case feature contributions.
-
-Two experiments use the same ten fold partitions and the same fixed test set. The dataset-instability experiment refits models on bootstrap samples of each fold's training data while holding the model random state fixed. The stochastic-instability experiment holds that training partition fixed and refits each model with different random seeds. Validation observations remain outside the corresponding training partition in both experiments.
-
-The five model structures produce eight fitted configurations. LR, LSVC, and XGBoost each have randomness-induced off and on variants; RF and MLP retain one configuration each and serve as shared benchmarks. The off and on variants are implemented together in \texttt{src/}. These labels identify estimator settings, including the solver, dual optimization setting, and sampling ratios documented below. Comparisons between off and on therefore concern the complete configured training procedures.
-
-The inputs are the prepared COMPAS training and test partitions, their binary outcome labels, and the specified model settings. The study assumes that the supplied data and labels are suitable for these experiments. Keeping the folds, evaluation observations, and metric definitions common across configurations supports comparisons of the planned training changes. The following sections describe the dataset, model configurations, evaluation measures, software, and implementation procedure.
+This chapter discusses the Methodology used in the experiments. The first subsection discusses the dataset the experiment uses, followed by the five binary classifiers discussing the purpose for their selection, and their respective configurations. Then the evaluation metrics are discussed, including their formulas and their contribution to the experiment. Following are the tools used in the experiment such as the device specifications and the software used to conduct it. Lastly, the procedures of the methodology's implementation is explored, detailing the step-by-step process of how the experiments were conducted.
 
 \subsection{Dataset}
 The experiments use the iModels version of the ProPublica COMPAS Recidivism Dataset, available as \texttt{imodels/compas-recidivism} on Hugging Face~\cite{imodelscompas}. It is already one-hot encoded and split into 4,937 training rows and 1,235 test rows, with 20 predictors and the binary target \texttt{is\_recid}. The upstream preparation retains \texttt{is\_recid} from the ProPublica records as the target~\cite{imodelscompasprep}. The training set is split into folds for repeated fitting while the test set remains fixed throughout each instability type experiment.
@@ -500,8 +494,6 @@ However, aggregated performance metrics alone do not reflect the reliability of 
 \end{itemize}
 
 \subsection{Tools}
-The experiment involves five model structures and ten folds. LR, LSVC, and XGB each have randomness-induced off and on configurations, while RF and MLP are shared benchmarks, giving eight fitted configurations. Each configuration has 100 bootstrap fits per fold in the dataset experiment and ten seed-based fits per fold in the stochastic experiment. This gives 8,000 bootstrap fits and 800 seed-based fits, plus 80 original-fold reference fits for the dataset experiment. These counts describe the saved model fits and exclude the component estimators used internally by ensembles and probability calibration. SHAP explanations are computed after training.
-
 {
 The experiments were run on the device described in Table~\ref{tab:laptop_specs}:
 \begin{table}[ht]
@@ -525,7 +517,7 @@ The experiments were run on the device described in Table~\ref{tab:laptop_specs}
 \end{table}
 }
 
-Additionally, the study uses the programming language Python for the development of the program due to its simple syntax, and rich ecosystem of libraries and frameworks, many of which are designed for ML development. The following Python libraries are used: 
+In addition, the study uses the programming language Python for the development of the program due to its simple syntax, and rich ecosystem of libraries and frameworks, many of which are designed for ML development. The following Python libraries are used: 
 
 \textbf{\texttt{datasets:}} Datasets provides methods for importing datasets from the Hugging Face Hub. This library is used to import the iModel's one-hot encoded version of the ProPublica COMPAS Recidivism Dataset.
 
@@ -548,7 +540,7 @@ Additionally, the study uses the programming language Python for the development
 \textbf{\texttt{xgboost:}} The XGBoost Python library was built for high-efficiency implementation of gradient boosting. Because scikit-learn does not provide the XGBoost model and its methods, the study sources it from the xgboost library.\\
 
 \subsection{Implementation}
-Figure~\ref{fig:Proposed Methodology Implementation} summarizes the workflow. The two experiments use common data partitions and model configurations, then differ in the source of variation introduced during repeated fitting. The procedure retains predictions and summaries by configuration, fold, run, and evaluation set.
+Figure~\ref{fig:Proposed Methodology Implementation} summarizes the workflow. The two experiments use K-fold data partitions and default or common model configurations, then differ in the source of variation introduced during repeated fitting. The procedure retains predictions and summaries by configuration, fold, run, and evaluation set.
 
 \begin{figure}[ht]
 \centering
@@ -589,7 +581,7 @@ Figure~\ref{fig:Proposed Methodology Implementation} summarizes the workflow. Th
   Numerical summaries retain the aggregation unit specified for each measure. Defendant-level SDs are summarized across defendants, performance and group-error measures are summarized across runs, and Jaccard scores are summarized across run pairs. Validation and test results remain separate, and the post-metrics implementation retains fold-specific summaries rather than treating repeated evaluations of the same test cases as independent samples.
 
   \item \textbf{Visual Diagnostics:}
-  The numerical outputs generate the visualizations described alongside each metric. Mean predicted probability--SD plots are produced for both instability experiments to locate prediction spread along the average risk range. The dataset experiment additionally produces MAPE instability plots and original-versus-bootstrap scatter plots. CII plots and mean ROC curves are generated separately for each configuration, fold, and evaluation set; SD and MAE boxplots summarize their corresponding distributions.
+  The numerical outputs generate the visualizations described alongside each metric. Mean predicted probability-SD plots are produced for both instability experiments to locate prediction spread along the average risk range. The dataset experiment additionally produces MAPE instability plots and original-versus-bootstrap scatter plots. CII plots and mean ROC curves are generated separately for each configuration, fold, and evaluation set; SD and MAE boxplots summarize their corresponding distributions.
 
   Calibration is assessed by pooling the defendant--run probability and outcome pairs within each configuration and fold into ten uniform probability bins. Each curve compares the mean probability in a bin with its observed event frequency. The MSE in its legend equals the mean run-level Brier score for those pooled observations. This curve summarizes pooled calibration; variation across separate fitted-model calibration curves is not calculated by this implementation.
 
