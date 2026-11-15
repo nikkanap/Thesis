@@ -123,29 +123,32 @@ Other constructor arguments not listed in the table are not explicitly set by th
 
 \subsection{Evaluation Metrics}
 To evaluate dataset and stochastic instability in each model, multiple instability metrics are used to measure different aspects of variability such as score distributions, labels, and ranking. Other metrics are also used to measure different aspects of each model such as performance, fairness, reliability, and feature contribution. Each instability type is measured separately using the metrics.
+
 {
 The numerical measures and visualizations are applied as indicated in Table~\ref{tab:metric-applicability}. All applicable evaluations are performed separately by model, randomness configuration, fold, and validation or test set. Dataset-instability runs vary the training sample through bootstrapping, while stochastic-instability runs vary the random seed with the training partition held fixed. MAPE retains the original-model reference defined by Riley and Collins and is used only for dataset instability.
 
 \begin{table}[ht]
 \centering
 \caption{Applicability of evaluation measures and visualizations}\label{tab:metric-applicability}
-\begin{tabularx}{\textwidth}{@{}Xcc@{}}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xcc@{}}
 \toprule
-\textbf{Measure and associated visualization} & \textbf{Dataset} & \textbf{Stochastic} \\
+\textbf{Metric type} & \textbf{Measure} & \textbf{Visualization} & \textbf{Dataset} & \textbf{Stochastic} \\
 \midrule
-Per-defendant variability: SD boxplots and mean probability--SD plot & Yes & Yes \\
-Original-versus-bootstrap scatter for per-defendant variability & Yes & No \\
-CII and its scatter plot & Yes & Yes \\
-Top-$K$ Jaccard similarity & Yes & Yes \\
-Riley and Collins' MAPE and MAPE instability plot & Yes & No \\
-Per-run MAE and its boxplots & Yes & Yes \\
-Brier score & Yes & Yes \\
-Calibration assessment: pooled calibration plot & Yes & Yes \\
-ROC-AUC and mean ROC curve & Yes & Yes \\
-Supplementary classification metrics & Yes & Yes \\
-Race-specific FPR and maximum FPR gap & Yes & Yes \\
-MRIP & Yes & Yes \\
-SHAP contributions and contribution plot & Yes & Yes \\
+Instability & Per-defendant variability & SD boxplots, Mean-Probability-vs-SD Plot & Yes & Yes \\
+Instability & Per-Defendant Prediction Variability & Original-vs-Bootstrap Scatter Plot & Yes & No \\
+Instability & Classification Instability Index (CII) & Scatter Plot & Yes & Yes \\
+Instability & Top-$K$ Jaccard similarity & None & Yes & Yes \\
+Instability & Mean Absolute Prediction Error (MAPE) & MAPE Instability Plot & Yes & No \\
+Performance & Per-run Mean Absolute Error (MAE) & Boxplot & Yes & Yes \\
+Performance & Brier score & None & Yes & Yes \\
+Performance & Calibration & Pooled Calibration Plot & Yes & Yes \\
+Performance & ROC-AUC & Mean ROC Curve & Yes & Yes \\
+Performance & Supplementary Metrics & Table & Yes & Yes \\
+Fairness & Racial Demographic False Positive Rate (RDPFR) & Table & Yes & Yes \\
+Reliability & Model Reliability for Individual Prediction (MRIP) & Table & Yes & Yes \\
+Feature Contribution & SHAP Contributions & Contribution Plot & Yes & Yes \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -539,14 +542,18 @@ In addition, the study uses the programming language Python for the development 
 
 \textbf{\texttt{xgboost:}} The XGBoost Python library was built for high-efficiency implementation of gradient boosting. Because scikit-learn does not provide the XGBoost model and its methods, the study sources it from the xgboost library.\\
 
+\clearpage
 \subsection{Implementation}
-Figure~\ref{fig:Proposed Methodology Implementation} summarizes the workflow. The two experiments use K-fold data partitions and default or common model configurations, then differ in the source of variation introduced during repeated fitting. The procedure retains predictions and summaries by configuration, fold, run, and evaluation set.
-
-\begin{figure}[ht]
+\begingroup\setlength{\emergencystretch}{3em}
+\noindent\begin{minipage}{\textwidth}
+\renewcommand{\baselinestretch}{1}\normalsize
 \centering
 \input{implementation_workflow}
-\caption{Implementation workflow for the dataset- and stochastic-instability experiments. RF and MLP are shared benchmarks in the off/on comparisons.}\label{fig:Proposed Methodology Implementation}
-\end{figure}
+\captionof{figure}{Implementation workflow for the dataset- and stochastic-instability experiments. RF and MLP are shared benchmarks in the off/on comparisons.}\label{fig:Proposed Methodology Implementation}
+\end{minipage}\par
+
+Figure~\ref{fig:Proposed Methodology Implementation} summarizes the workflow. The two experiments use K-fold data partitions and default or common model configurations, then differ in the source of variation introduced during repeated fitting. The procedure retains predictions and summaries by configuration, fold, run, and evaluation set.
+
 
 \begin{enumerate}
   \item \textbf{Dataset Importing and Case Identification:}
@@ -571,8 +578,13 @@ Figure~\ref{fig:Proposed Methodology Implementation} summarizes the workflow. Th
 
   Both off and on variants are repeated under these seeds. The comparison examines seed sensitivity under each configured training procedure, including settings that may produce little or no variation. For stochastic CII, the reference class is obtained by thresholding each defendant's mean probability across the ten seed fits. Riley and Collins' original-model MAPE and the original-versus-bootstrap scatter are used only in the dataset experiment.
 
-  \item \textbf{Prediction Generation and Numerical Evaluation:}
+  \item \textbf{Prediction Generation:}
   Each saved model generates positive-class probabilities for its corresponding validation fold and the fixed test set. Prediction files retain one column per bootstrap or seed run, separately for each configuration, fold, and evaluation set. LR, LSVC, and MLP receive the evaluation inputs transformed with the scaler associated with that fit; tree-based models receive the unstandardized inputs.
+
+  Each row in a prediction file corresponds to one evaluated defendant, while each column records probabilities from one fitted run. The row order stays the same across runs so the scores can be compared for the same person. Bootstrap columns are labeled \texttt{Bootstrap\_1}, \texttt{Bootstrap\_2}, and so on; seed-based columns use \texttt{Random\_Seed\_1}, \texttt{Random\_Seed\_2}, and so on. In the dataset experiment, original-fold reference probabilities are generated for the same observations and saved separately. Saving these files allows probability-based metrics and plots to be recalculated without retraining the models.
+
+  \item \textbf{Numerical Evaluation and Visual Diagnostics:}
+  The post-metrics module, \texttt{post\_metrics.py}, reads the saved prediction files and produces numerical summaries and plots for each configuration, fold, and evaluation set. The matching labels supply the observed outcomes for performance and fairness calculations, while defendant identifiers link the instability results to individual cases.
 
   The probability matrix supplies per-defendant means, empirical SDs using denominator $R$, and central 95\% run ranges. Dataset MAPE compares bootstrap probabilities with the configuration's original-model probabilities. CII compares run classifications with the reference class defined for that experiment, using a threshold of 0.5. Top-$K$ Jaccard similarity compares every pair of high-risk sets, with $K$ fixed at the top 10\% and the set size determined by the rule in the metric definition. These calculations preserve the distinction between probability movement, classification disagreement, and ranking overlap.
 
@@ -580,7 +592,6 @@ Figure~\ref{fig:Proposed Methodology Implementation} summarizes the workflow. Th
 
   Numerical summaries retain the aggregation unit specified for each measure. Defendant-level SDs are summarized across defendants, performance and group-error measures are summarized across runs, and Jaccard scores are summarized across run pairs. Validation and test results remain separate, and the post-metrics implementation retains fold-specific summaries rather than treating repeated evaluations of the same test cases as independent samples.
 
-  \item \textbf{Visual Diagnostics:}
   The numerical outputs generate the visualizations described alongside each metric. Mean predicted probability-SD plots are produced for both instability experiments to locate prediction spread along the average risk range. The dataset experiment additionally produces MAPE instability plots and original-versus-bootstrap scatter plots. CII plots and mean ROC curves are generated separately for each configuration, fold, and evaluation set; SD and MAE boxplots summarize their corresponding distributions.
 
   Calibration is assessed by pooling the defendant--run probability and outcome pairs within each configuration and fold into ten uniform probability bins. Each curve compares the mean probability in a bin with its observed event frequency. The MSE in its legend equals the mean run-level Brier score for those pooled observations. This curve summarizes pooled calibration; variation across separate fitted-model calibration curves is not calculated by this implementation.
@@ -603,4 +614,5 @@ Figure~\ref{fig:Proposed Methodology Implementation} summarizes the workflow. Th
 \end{enumerate}
 
 The implementation links the prepared data, fitted configurations, and saved predictions to the metric definitions above. Its outputs retain the run and evaluation identifiers needed to trace descriptive comparisons to the underlying fits. Results are interpreted within the stated perturbations, thresholds, reference samples, and selected-case limits.
+\par\endgroup
 \newpage
