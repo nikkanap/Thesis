@@ -214,6 +214,7 @@ class PostMetrics:
             for model_name in MODEL_NAMES:
                 roc_auc_dir = f'{self.metrics_dir}/{metric_name}/{model_name}'
                 dir.create_nested(roc_auc_dir)
+                model_fold_curves = []
                 
                 summary_dict = {
                     'Fold': range(1, self.no_of_folds + 1),
@@ -262,6 +263,7 @@ class PostMetrics:
                         'mean_auc': mean_auc,
                         'std_auc': std_auc,
                     })
+                    model_fold_curves.append((fold_id, mean_tpr, mean_auc, std_auc))
                 
                     plt.plot(mean_fpr, mean_tpr, label=f'Mean ROC (AUC = {mean_auc:.4f} ± {std_auc:.4f})')
                     plt.plot([0, 1], [0, 1], '--', label='Random Classifier')
@@ -287,6 +289,35 @@ class PostMetrics:
                     
                 summary_csv_path = self.generate_csv_path(roc_auc_dir, model_name, metric_name, eval_name)
                 csva.save_to_csv(summary_csv_path, data=summary_dict)
+
+                # Compare every fold for this model without pooling the folds.
+                by_model_dir = f'{self.metrics_dir}/{metric_name}/By_Model'
+                dir.create_nested(by_model_dir)
+                fig, ax = plt.subplots(figsize=(8, 6))
+                for fold_id, mean_tpr, mean_auc, std_auc in model_fold_curves:
+                    ax.plot(
+                        mean_fpr,
+                        mean_tpr,
+                        label=(
+                            f'Fold {fold_id} '
+                            f'(AUC = {mean_auc:.4f} ± {std_auc:.4f})'
+                        ),
+                    )
+                ax.plot([0, 1], [0, 1], '--', color='gray', label='Random Classifier')
+                ax.set_xlabel('False Positive Rate')
+                ax.set_ylabel('True Positive Rate')
+                ax.set_title(
+                    f'{self.instability_type} - {model_name} - {eval_name} - '
+                    f'Mean ROC Curves by Fold (All Folds)'
+                )
+                ax.legend(loc='lower right')
+                fig.tight_layout()
+                img_file_path = (
+                    f'{by_model_dir}/{metric_name}_{model_name}_'
+                    f'{self.instability_type}_{eval_name}_All_Folds_Mean.png'
+                )
+                fig.savefig(img_file_path, dpi=300, bbox_inches='tight')
+                plt.close(fig)
                 print()
 
             # Compare the mean ROC curve for every model in each fold.
@@ -433,6 +464,49 @@ class PostMetrics:
 
                 mse_summary_path = self.generate_csv_path(cal_curve_dir, model_name, metric_name, eval_name, custom_title='MSE_Summary')
                 csva.save_to_csv(mse_summary_path, data=mse_summary_records)
+
+                # Keep each fold separate, pooling only its repeated runs.
+                by_model_dir = f'{self.metrics_dir}/{metric_name}/By_Model'
+                dir.create_nested(by_model_dir)
+                n_bins = 10
+                fig, ax = plt.subplots(figsize=(8, 6))
+                ax.plot([0, 1], [0, 1], 'k:', label='Perfectly calibrated')
+                for fold_id, predictions_by_model in pooled_predictions_by_fold.items():
+                    y_pooled, p_pooled = predictions_by_model[model_name]
+                    pooled_mse = mean_squared_error(y_pooled, p_pooled)
+                    CalibrationDisplay.from_predictions(
+                        y_pooled,
+                        p_pooled,
+                        n_bins=n_bins,
+                        strategy='uniform',
+                        ax=ax,
+                        ref_line=False,
+                        name=f'Fold {fold_id} (MSE={pooled_mse:.3f})',
+                        marker='o',
+                    )
+                ax.set_xlabel('Mean Predicted Recidivism Probability')
+                ax.set_ylabel('Proportion of Defendants with is_recid = 1')
+                ax.set_title(
+                    f'{self.instability_type} Instability - {model_name} - '
+                    f'{eval_name} - Calibration Curves by Fold (All Folds)'
+                )
+                ax.text(
+                    0.02, 0.98,
+                    f'Bins: {n_bins} (uniform); all runs pooled within each fold',
+                    transform=ax.transAxes,
+                    verticalalignment='top',
+                    bbox=dict(facecolor='white', alpha=0.8),
+                )
+                ax.set_xlim(0, 1)
+                ax.set_ylim(0, 1)
+                ax.legend()
+                fig.tight_layout()
+                img_file_path = (
+                    f'{by_model_dir}/{metric_name}_{model_name}_'
+                    f'{self.instability_type}_{eval_name}_All_Folds.png'
+                )
+                fig.savefig(img_file_path, dpi=300, bbox_inches='tight')
+                plt.close(fig)
 
             # Draw one pooled calibration curve per model for each fold.
             comparison_dir = f'{self.metrics_dir}/{metric_name}/By_Fold'
