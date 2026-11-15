@@ -2,7 +2,7 @@
 \begingroup\edef\chapterfourprevioussecnumdepth{\number\value{secnumdepth}}\setcounter{secnumdepth}{2}\setlength{\emergencystretch}{3em}
 This chapter examines Logistic Regression, Random Forest, XGBoost, Linear Support Vector Classifier, and Multilayer Perceptron separately before comparing their results. Each model is discussed under dataset and stochastic instability, bringing together probability spread, classification disagreement, high-risk membership, predictive performance, racial-group false-positive rates, local reliability, and selected-case feature contributions. The numerical findings come from the saved experiment outputs and the cited studies provide basis for results interpretation.
 
-\clearpage
+
 \section{Logistic Regression}\label{sec:ch4-lr}
 LR provides a linear log-odds model with L2 regularization. The off configuration uses \texttt{lbfgs}, and the on configuration uses \texttt{saga}. The comparison examines whether changing the fitted training sample or the optimization seed changes the probabilities produced by this otherwise common model structure. Riley and Collins' logistic-regression examples provide a relevant basis for examining its bootstrap sensitivity~\cite{riley2023stability}.
 
@@ -24,6 +24,7 @@ Mean outcome MAE & 0.4205 & 0.4205 & 0.4204 & 0.4204 \\
 MAE 2.5th percentile & 0.4158 & 0.4158 & 0.4204 & 0.4204 \\
 MAE 97.5th percentile & 0.4253 & 0.4253 & 0.4204 & 0.4204 \\
 ROC-AUC & 0.7194 & 0.7194 & 0.7215 & 0.7215 \\
+Mean within-fold AUC SD & 0.0028 & 0.0028 & 0 & $1.38\times10^{-6}$ \\
 Brier score & 0.2136 & 0.2136 & 0.2128 & 0.2128 \\
 Accuracy & 0.6612 & 0.6612 & 0.6604 & 0.6604 \\
 F1 & 0.6311 & 0.6311 & 0.6316 & 0.6315 \\
@@ -53,6 +54,37 @@ LR's dataset instability was therefore mainly a change in fitted probabilities a
 \caption{Logistic Regression contributions for selected test-set defendant 0 in Fold 1. The same three features are displayed in both experiments, selected by absolute signed mean contribution in the dataset experiment's on configuration, or shared configuration for RF and MLP. Small points show run-specific contributions, diamonds show signed means, and thin lines span the observed minimum and maximum. LR uses log-odds; the other models use positive-class probability. The display follows the selected-case interpretation described by Ponce-Bobadilla et al.~\cite{ponce2024practical}.}\label{fig:ch4-shap-lr}
 \end{figure}
 
+Figure~\ref{fig:ch4-lr-dataset-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.7185--0.7209 (off) and 0.7185--0.7209 (on). The closely matching off/on curves support the small solver differences in the summary table, while the calibration curves retain departures in the upper-risk region.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/ROC_AUC/By_Model/ROC_AUC_LR_OFF_Dataset_Test_All_Folds_Mean.png}
+\caption{Off: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/Calibration_Curve/By_Model/Calibration_Curve_LR_OFF_Dataset_Test_All_Folds.png}
+\caption{Off: Calibration}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/ROC_AUC/By_Model/ROC_AUC_LR_ON_Dataset_Test_All_Folds_Mean.png}
+\caption{On: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/Calibration_Curve/By_Model/Calibration_Curve_LR_ON_Dataset_Test_All_Folds.png}
+\caption{On: Calibration}
+\end{subfigure}
+\caption{Logistic Regression: test-set all-fold ROC and calibration plots under dataset instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-lr-dataset-fold-curves}
+\end{figure}
+
+
 \subsection{Stochastic Instability}
 With the training partition fixed, LR off produced identical saved probabilities across the tested seeds apart from numerical rounding in summary calculations. LR on had mean defendant SD $1.29\times10^{-6}$ and mean run-range width $3.84\times10^{-6}$. Both configurations had CII zero and Jaccard 1.0000. Validation showed the same pattern. Enabling a stochastic solver therefore introduced a small probability effect without changing seed-based reference classifications or top-risk membership. This applies Lopez-Martinez et al.'s repeated-seed question to a case in which individual outputs were highly consistent under the chosen settings~\cite{lopez2022instability}.
 
@@ -61,6 +93,36 @@ Test AUC was 0.7215 off and 0.7215 on; Brier score was 0.2128 in both to four de
 The mean FPR gap was 0.5142 for both configurations. Black-group FPR was 0.4602 and White-group FPR 0.1878. A model can therefore reproduce its group error pattern across seeds while retaining a demographic difference, as the COMPAS fairness debate illustrates at the level of error-rate criteria~\cite{propublica2016analysis,dieterich2016compas}. MRIP averaged 0.4000 for the selected test-set case and zero for the seven defined validation cases. Those local error results did not change with the small on-configuration seed effect~\cite{zhang2024reliability}.
 
 The selected test-set case's off-configuration SHAP contributions were unchanged across seeds: prior count contributed 1.6541 and age 0.2687 log-odds units. Under on, the prior-count mean was 1.6554, with only small changes across fits. The stable explanations agree with the stable probabilities for this case, while their role remains an explanation of that fitted output~\cite{ponce2024practical}. Overall, LR was sensitive to resampled training records but nearly insensitive to the tested seeds, even with SAGA enabled. Its main observed source of instability was the fitted data rather than stochastic optimization under these settings~\cite{riley2023stability,lopez2022instability}.
+
+Figure~\ref{fig:ch4-lr-stochastic-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.7204--0.7227 (off) and 0.7204--0.7227 (on). The curves remain close across training folds, while upper-risk calibration departures persist. Differences between these fold curves arise from changing training partitions and do not contradict the negligible within-fold seed effects.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/ROC_AUC/By_Model/ROC_AUC_LR_OFF_Stochastic_Test_All_Folds_Mean.png}
+\caption{Off: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/Calibration_Curve/By_Model/Calibration_Curve_LR_OFF_Stochastic_Test_All_Folds.png}
+\caption{Off: Calibration}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/ROC_AUC/By_Model/ROC_AUC_LR_ON_Stochastic_Test_All_Folds_Mean.png}
+\caption{On: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/Calibration_Curve/By_Model/Calibration_Curve_LR_ON_Stochastic_Test_All_Folds.png}
+\caption{On: Calibration}
+\end{subfigure}
+\caption{Logistic Regression: test-set all-fold ROC and calibration plots under stochastic instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-lr-stochastic-fold-curves}
+\end{figure}
 
 
 \section{Random Forest}\label{sec:ch4-rf}
@@ -85,6 +147,7 @@ Mean outcome MAE & 0.4085 & 0.4075 \\
 MAE 2.5th percentile & 0.3996 & 0.4058 \\
 MAE 97.5th percentile & 0.4173 & 0.4091 \\
 ROC-AUC & 0.6780 & 0.6884 \\
+Mean within-fold AUC SD & 0.0086 & 0.0022 \\
 Brier score & 0.2455 & 0.2367 \\
 Accuracy & 0.6328 & 0.6390 \\
 F1 & 0.6166 & 0.6223 \\
@@ -101,7 +164,7 @@ Selected-test-case MRIP & 0.9585 & 0.9900 \\
 \subsection{Dataset Instability}
 RF had mean test-set defendant SD 0.1311, mean run-range width 0.4659, and original-model MAPE 0.1113. CII was 0.1518, and Top-10\% Jaccard was 0.3373. Its mean fold-specific upper 97.5th percentile of defendant SDs was 0.2912, compared with median SD 0.1192. The spread therefore extended beyond a small movement shared evenly by all defendants. Validation SD and Jaccard were 0.1297 and 0.3208, supporting the same data-sensitivity pattern. This combines Riley and Collins' individual-risk assessment with Lopez-Martinez et al.'s high-risk membership comparison~\cite{riley2023stability,lopez2022instability}.
 
-Test AUC was 0.6780 and Brier score 0.2455; mean MAE was 0.4085, with averaged run-percentile bounds 0.3996--0.4173. Accuracy was 0.6328, F1 0.6166, precision 0.6100, TPR 0.6236, and overall FPR 0.3590. The mean within-fold AUC SD was 0.0086, whereas individual probability SD was much larger. Aggregate performance consequently gave only part of the evidence about prediction changes, as in Dusenberry et al.\'s analysis~\cite{dusenberry2020uncertainty}. The Fold 1 pooled calibration curve had predicted/observed pairs near 0.152/0.311 and 0.949/0.694, showing underestimation at a lower risk bin and overestimation at the upper end~\cite{sklearncalibration}.
+Test AUC was 0.6780 and Brier score 0.2455; mean MAE was 0.4085, with averaged run-percentile bounds 0.3996--0.4173. Accuracy was 0.6328, F1 0.6166, precision 0.6100, TPR 0.6236, and overall FPR 0.3590. The mean within-fold AUC SD was 0.0086, whereas individual probability SD was much larger. Aggregate performance consequently gave only part of the evidence about prediction changes, as in Dusenberry et al.'s analysis~\cite{dusenberry2020uncertainty}. The Fold 1 pooled calibration curve had predicted/observed pairs near 0.152/0.311 and 0.949/0.694, showing underestimation at a lower risk bin and overestimation at the upper end~\cite{sklearncalibration}.
 
 The mean maximum racial-group FPR gap was 0.4663. Black-group and White-group FPRs were 0.4637 and 0.2853, respectively. The gap was smaller than LR's despite RF's much larger probability variation, so the two measures did not give the same ordering of models. This supports evaluating the chosen fairness criterion alongside instability instead of treating one as a substitute for the other~\cite{propublica2016analysis,corbett2017algorithmic}. Selected-test-case MRIP was 0.9585, and the mean over defined validation cases was 0.8073. The high local values describe prediction errors on nearby training examples, which can coexist with instability in held-out probabilities~\cite{zhang2024reliability}.
 
@@ -117,6 +180,25 @@ RF's dataset instability was therefore substantial in probabilities, reference c
 \end{figure}
 
 
+Figure~\ref{fig:ch4-rf-dataset-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.6738--0.6811 (shared). The relatively narrow range of average discrimination coexists with broad individual score changes and calibration departures at both probability extremes. Thus averaging ROC curves over bootstrap fits conceals much of the person-level instability.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/ROC_AUC/By_Model/ROC_AUC_RF_Dataset_Test_All_Folds_Mean.png}
+\caption{ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/Calibration_Curve/By_Model/Calibration_Curve_RF_Dataset_Test_All_Folds.png}
+\caption{Calibration}
+\end{subfigure}
+\caption{Random Forest: test-set all-fold ROC and calibration plots under dataset instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-rf-dataset-fold-curves}
+\end{figure}
+
+
 \subsection{Stochastic Instability}
 RF also varied when training observations were fixed: mean test-set defendant SD was 0.0358, mean run-range width 0.1098, CII 0.0435, and Jaccard 0.6914. Validation SD was 0.0360 and Jaccard 0.6729. The seed-based changes were smaller than those observed under outer bootstrap resampling, while high-risk membership still differed between fits. This is the type of repeated-training effect highlighted by Lopez-Martinez et al., here arising within a forest's internal sampling procedure~\cite{lopez2022instability}.
 
@@ -125,6 +207,25 @@ AUC averaged 0.6884, Brier score 0.2367, and MAE 0.4075; the MAE percentile boun
 The mean FPR gap was 0.4593, with mean within-fold run SD 0.0114. Black-group FPR was 0.4593 and White-group FPR 0.2755. Thus changing seeds altered both individual predictions and group errors, although the group gap changed much less than the probability spread alone would describe. Group rates retain the error-pattern interpretation used by ProPublica~\cite{propublica2016analysis}. Selected-case MRIP averaged 0.9900 on test-set and 0.6455 over defined validation cases. These comparatively high local tolerance rates are consistent with strong fit to neighboring training observations, not with an absence of stochastic prediction changes~\cite{zhang2024reliability}.
 
 For the selected test-set case in Fold 1, probabilities ranged from 0.7800 to 0.8700. Mean prior-count, jail-time, and age contributions were 0.2468, 0.0447, and 0.0431 probability units. Their directions stayed positive, with smaller ranges than in the bootstrap experiment. The selected case's explanation was therefore more consistent under seed changes while still changing in magnitude~\cite{ponce2024practical}. RF's combined evidence points to both data and seed sensitivity, with the larger observed changes under data resampling. Its stochastic averaging procedure reduced neither source to zero, and its local reliability results did not remove the observed changes in scores or high-risk membership~\cite{lopez2022instability,riley2023stability}.
+
+Figure~\ref{fig:ch4-rf-stochastic-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.6823--0.6930 (shared). The fold-level discrimination remains weaker than that of the linear models and XGBoost in the test summaries, and the calibration curves retain substantial departures from the diagonal. These results accompany measurable seed-induced changes in individual scores.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/ROC_AUC/By_Model/ROC_AUC_RF_Stochastic_Test_All_Folds_Mean.png}
+\caption{ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/Calibration_Curve/By_Model/Calibration_Curve_RF_Stochastic_Test_All_Folds.png}
+\caption{Calibration}
+\end{subfigure}
+\caption{Random Forest: test-set all-fold ROC and calibration plots under stochastic instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-rf-stochastic-fold-curves}
+\end{figure}
+
 
 \section{XGBoost}\label{sec:ch4-xgb}
 XGBoost fits 100 trees of maximum depth three, with learning rate 0.1. The off configuration uses all rows and columns at each sampling step; the on configuration uses row and column ratios of 0.8. These settings make the off/on comparison especially useful for examining seed sensitivity when internal sampling is enabled, as documented in the XGBoost parameters~\cite{xgboostparameters}.
@@ -148,6 +249,7 @@ Mean outcome MAE & 0.4066 & 0.4043 & 0.4054 & 0.4031 \\
 MAE 2.5th percentile & 0.4012 & 0.3987 & 0.4054 & 0.4022 \\
 MAE 97.5th percentile & 0.4123 & 0.4100 & 0.4054 & 0.4040 \\
 ROC-AUC & 0.7366 & 0.7367 & 0.7432 & 0.7429 \\
+Mean within-fold AUC SD & 0.0038 & 0.0038 & 0 & 0.0012 \\
 Brier score & 0.2068 & 0.2070 & 0.2041 & 0.2042 \\
 Accuracy & 0.6764 & 0.6766 & 0.6747 & 0.6780 \\
 F1 & 0.6481 & 0.6493 & 0.6476 & 0.6510 \\
@@ -180,6 +282,37 @@ XGBoost's bootstrap results show a model with strong aggregate performance and m
 \end{figure}
 
 
+Figure~\ref{fig:ch4-xgb-dataset-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.7355--0.7385 (off) and 0.7351--0.7386 (on). Both configurations retain similar discrimination across training folds. Their calibration curves are closer to the diagonal in several regions than those of RF and MLP, while middle-range departures remain.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/ROC_AUC/By_Model/ROC_AUC_XGB_OFF_Dataset_Test_All_Folds_Mean.png}
+\caption{Off: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/Calibration_Curve/By_Model/Calibration_Curve_XGB_OFF_Dataset_Test_All_Folds.png}
+\caption{Off: Calibration}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/ROC_AUC/By_Model/ROC_AUC_XGB_ON_Dataset_Test_All_Folds_Mean.png}
+\caption{On: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/Calibration_Curve/By_Model/Calibration_Curve_XGB_ON_Dataset_Test_All_Folds.png}
+\caption{On: Calibration}
+\end{subfigure}
+\caption{XGBoost: test-set all-fold ROC and calibration plots under dataset instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-xgb-dataset-fold-curves}
+\end{figure}
+
+
 \subsection{Stochastic Instability}
 The off configuration had no observed probability differences across saved seed fits, CII zero, and Jaccard 1.0000. With row and column sampling enabled, mean test-set defendant SD became 0.0159, mean run-range width 0.0488, CII 0.0207, and Jaccard 0.8255. Validation SD was 0.0161 and Jaccard 0.7971. The contrast matches the role of the enabled sampling parameters: a changed seed selects different rows or columns during tree construction~\cite{xgboostparameters}. The resulting membership changes are also the practical form of stochastic variation examined by Lopez-Martinez et al.~\cite{lopez2022instability}.
 
@@ -188,6 +321,37 @@ Aggregate test-set performance changed much less. AUC was 0.7432 off and 0.7429 
 The mean FPR gap decreased from 0.4190 off to 0.4121 on. Black-group FPR decreased from 0.4190 to 0.4121, and White-group FPR from 0.1961 to 0.1936. Here the configuration with more seed variability had a slightly smaller mean group gap, showing that these criteria need separate interpretation~\cite{propublica2016analysis,corbett2017algorithmic}. Selected-test-case MRIP changed from 0 to 0.1050, while validation-case means remained zero. The selected test-set case itself still had positive-class probabilities above 0.87 in Fold 1; low MRIP therefore reflects the neighboring examples' probability residuals, not the selected case's classification alone~\cite{zhang2024reliability}.
 
 For the selected Fold 1 test-set case, off-configuration prior-count and age contributions were fixed at 0.2610 and 0.0702 probability units. With on, prior count ranged from 0.2548 to 0.2811, and the selected probability ranged from 0.8758 to 0.9037. The contribution directions stayed positive, while their changing magnitudes reflected the different sampled tree ensembles~\cite{ponce2024practical,xgboostparameters}. XGBoost thus provides the clearest off/on contrast: seed stability with full sampling did not carry over unchanged when random sampling was enabled, even though the aggregate performance remained close. Its overall instability depends on both the training data and the configured sampling procedure~\cite{lopez2022instability}.
+
+Figure~\ref{fig:ch4-xgb-stochastic-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.7406--0.7461 (off) and 0.7412--0.7454 (on). The close off/on discrimination ranges coexist with the on configuration's changing individual probabilities and high-risk membership. Regional calibration departures persist in both configurations, so their strong AUCs do not establish uniformly accurate probabilities.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/ROC_AUC/By_Model/ROC_AUC_XGB_OFF_Stochastic_Test_All_Folds_Mean.png}
+\caption{Off: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/Calibration_Curve/By_Model/Calibration_Curve_XGB_OFF_Stochastic_Test_All_Folds.png}
+\caption{Off: Calibration}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/ROC_AUC/By_Model/ROC_AUC_XGB_ON_Stochastic_Test_All_Folds_Mean.png}
+\caption{On: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/Calibration_Curve/By_Model/Calibration_Curve_XGB_ON_Stochastic_Test_All_Folds.png}
+\caption{On: Calibration}
+\end{subfigure}
+\caption{XGBoost: test-set all-fold ROC and calibration plots under stochastic instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-xgb-stochastic-fold-curves}
+\end{figure}
+
 
 \section{Linear Support Vector Classifier}\label{sec:ch4-lsvc}
 LSVC fits a linear maximum-margin model using squared hinge loss, followed by five-fold sigmoid calibration. The fitted pipeline averages probabilities from the five calibrated classifiers. The off configuration uses the automatic primal/dual choice, which resolves to the primal formulation for these samples; on sets \texttt{dual=True}. The optimizer's use of randomness therefore differs between the two configurations~\cite{sklearnlinearsvc}.
@@ -211,6 +375,7 @@ Mean outcome MAE & 0.4224 & 0.4225 & 0.4227 & 0.4227 \\
 MAE 2.5th percentile & 0.4176 & 0.4177 & 0.4227 & 0.4226 \\
 MAE 97.5th percentile & 0.4273 & 0.4274 & 0.4227 & 0.4229 \\
 ROC-AUC & 0.7179 & 0.7178 & 0.7199 & 0.7198 \\
+Mean within-fold AUC SD & 0.0029 & 0.0030 & 0 & $7.87\times10^{-5}$ \\
 Brier score & 0.2138 & 0.2139 & 0.2131 & 0.2132 \\
 Accuracy & 0.6594 & 0.6592 & 0.6578 & 0.6578 \\
 F1 & 0.6311 & 0.6309 & 0.6309 & 0.6311 \\
@@ -243,14 +408,76 @@ LSVC's dataset instability was therefore limited compared with the tree and neur
 \end{figure}
 
 
+Figure~\ref{fig:ch4-lsvc-dataset-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.7170--0.7197 (off) and 0.7169--0.7195 (on). The off/on curves remain closely aligned across training folds, supporting the limited effect of the optimizer configuration on the aggregate bootstrap results. The upper-risk calibration departures show that low instability does not ensure accurate probabilities in every region.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/ROC_AUC/By_Model/ROC_AUC_LSVC_OFF_Dataset_Test_All_Folds_Mean.png}
+\caption{Off: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/Calibration_Curve/By_Model/Calibration_Curve_LSVC_OFF_Dataset_Test_All_Folds.png}
+\caption{Off: Calibration}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/ROC_AUC/By_Model/ROC_AUC_LSVC_ON_Dataset_Test_All_Folds_Mean.png}
+\caption{On: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/Calibration_Curve/By_Model/Calibration_Curve_LSVC_ON_Dataset_Test_All_Folds.png}
+\caption{On: Calibration}
+\end{subfigure}
+\caption{Linear Support Vector Classifier: test-set all-fold ROC and calibration plots under dataset instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-lsvc-dataset-fold-curves}
+\end{figure}
+
+
 \subsection{Stochastic Instability}
-The off configuration had no observed probability differences across the saved seed fits, CII zero, and Jaccard 1.0000. On produced mean defendant SD 0.0006, mean run-range width 0.0017, CII 0.0007, and Jaccard 0.9959. Validation SD was 0.0005 and Jaccard 0.9924. Enabling the randomized dual procedure therefore introduced a small score effect and occasional class or top-set changes, consistent with the documented seed behavior of LinearSVC~\cite{sklearnlinearsvc}.
+The off configuration had no observed probability differences across the saved seed fits, CII zero, and Jaccard 1.0000. On produced mean defendant SD 0.0006, mean run-range width 0.0017, CII 0.0007, and Jaccard 0.9959. Validation SD was 0.0005 and Jaccard 0.9924. Enabling the randomized dual procedure therefore introduced a small average score effect and occasional class or top-set changes, consistent with the documented seed behavior of LinearSVC~\cite{sklearnlinearsvc}. The individual scatter in Figure~\ref{fig:ch4-probability-sd} reveals concentrated exceptions: three of the 1,235 test defendants in Fold 1 had seed-based SD above 0.01, with a maximum of 0.0721. Thus the low mean did not imply uniformly negligible variation for every defendant.
 
 Test AUC was 0.7199/0.7198, Brier score 0.2131/0.2132, and MAE 0.4227/0.4227. Accuracy remained near 0.6578, F1 0.631, precision 0.645, TPR 0.617--0.618, and FPR 0.306. The mean within-fold AUC SD under on was $7.87\times10^{-5}$. These small aggregate changes accompanied small, but nonzero, individual changes, which the repeated-seed design is intended to distinguish~\cite{lopez2022instability,dusenberry2020uncertainty}. The Fold 1 upper calibration bin still overestimated observed frequency, at approximately 0.948 predicted against 0.824 observed~\cite{sklearncalibration}.
 
 The mean FPR gap was 0.5235 off and 0.5239 on, with Black-group FPR around 0.472 and White-group FPR around 0.186. Thus the nearly seed-stable classifier continued to show demographic differences in false alarms under the selected threshold~\cite{propublica2016analysis}. MRIP was zero for the selected test-set case and for the defined validation cases in both configurations. Under the adapted binary-outcome definition, this means nearby training examples did not meet the strict residual tolerance; it is a local error result rather than evidence of seed-induced disagreement~\cite{zhang2024reliability}.
 
 The selected test-set case's off prior-count contribution was fixed at 0.3084 probability units. With on it ranged from 0.3078 to 0.3090, and the selected probability ranged from 0.8594 to 0.8613. The same feature remained the largest positive contributor, with only small variation in magnitude~\cite{ponce2024practical}. Overall, LSVC's principal observed sensitivity was to changes in training data, while the tested random seeds had little effect even with the dual optimizer enabled. The remaining performance, fairness, and local-reliability concerns followed their own measures and did not disappear because predictions were repeatable~\cite{sun2015stability,lopez2022instability}.
+
+Figure~\ref{fig:ch4-lsvc-stochastic-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.7187--0.7216 (off) and 0.7186--0.7215 (on). The near-matching off/on fold curves support the small average seed effects, while the individual SD scatter identifies the isolated larger changes described above. Upper-risk calibration departures remain visible despite this aggregate consistency.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/ROC_AUC/By_Model/ROC_AUC_LSVC_OFF_Stochastic_Test_All_Folds_Mean.png}
+\caption{Off: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/Calibration_Curve/By_Model/Calibration_Curve_LSVC_OFF_Stochastic_Test_All_Folds.png}
+\caption{Off: Calibration}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/ROC_AUC/By_Model/ROC_AUC_LSVC_ON_Stochastic_Test_All_Folds_Mean.png}
+\caption{On: ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/Calibration_Curve/By_Model/Calibration_Curve_LSVC_ON_Stochastic_Test_All_Folds.png}
+\caption{On: Calibration}
+\end{subfigure}
+\caption{Linear Support Vector Classifier: test-set all-fold ROC and calibration plots under stochastic instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-lsvc-stochastic-fold-curves}
+\end{figure}
+
 
 \section{Multilayer Perceptron}\label{sec:ch4-mlp}
 MLP uses two hidden layers of 64 and 32 ReLU units, trained with Adam, random weight initialization, and shuffled minibatches. It has one shared configuration. Its nonlinear fitted relationships and stochastic training give two possible routes for prediction changes, motivating the separate resampling and repeated-seed analyses used in neural-network stability research~\cite{dusenberry2020uncertainty,lopez2022instability}.
@@ -274,6 +501,7 @@ Mean outcome MAE & 0.4025 & 0.4010 \\
 MAE 2.5th percentile & 0.3914 & 0.3959 \\
 MAE 97.5th percentile & 0.4139 & 0.4062 \\
 ROC-AUC & 0.6748 & 0.7026 \\
+Mean within-fold AUC SD & 0.0106 & 0.0060 \\
 Brier score & 0.2524 & 0.2277 \\
 Accuracy & 0.6384 & 0.6582 \\
 F1 & 0.6070 & 0.6271 \\
@@ -306,6 +534,25 @@ MLP's dataset results therefore show substantial changes in individual scores an
 \end{figure}
 
 
+Figure~\ref{fig:ch4-mlp-dataset-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.6705--0.6784 (shared). These curves combine the weakest test-set discrimination among the model families with substantial calibration departures at low and high probabilities. Their relatively narrow AUC range nevertheless coexists with the largest individual score spread and classification disagreement.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/ROC_AUC/By_Model/ROC_AUC_MLP_Dataset_Test_All_Folds_Mean.png}
+\caption{ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Dataset/Calibration_Curve/By_Model/Calibration_Curve_MLP_Dataset_Test_All_Folds.png}
+\caption{Calibration}
+\end{subfigure}
+\caption{Multilayer Perceptron: test-set all-fold ROC and calibration plots under dataset instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-mlp-dataset-fold-curves}
+\end{figure}
+
+
 \subsection{Stochastic Instability}
 With training observations fixed, MLP retained the largest seed-based mean defendant SD, 0.0624, and mean run-range width, 0.1885. CII was 0.0684 and Jaccard 0.6228. The upper defendant-SD percentile was 0.2072, compared with median 0.0492. Validation SD was 0.0636 and Jaccard 0.5905. These changes are consistent with neural-network fits reaching different predictions after changes in initialization and training order, as examined by Dusenberry et al. and Lopez-Martinez et al.~\cite{dusenberry2020uncertainty,lopez2022instability}.
 
@@ -313,10 +560,30 @@ Test AUC averaged 0.7026, Brier score 0.2277, and MAE 0.4010, with MAE bounds 0.
 
 The mean FPR gap was 0.4648, with mean within-fold run SD 0.0487. Black-group FPR averaged 0.4170 and White-group FPR 0.2017. Its demographic error pattern therefore changed across seeds as well as its individual predictions, using the group-error view adopted from ProPublica~\cite{propublica2016analysis}. MRIP averaged 0.9550 for the selected test-set case and 0.2870 across defined validation cases. High local performance for the test-set neighborhood thus coexisted with changing predictions across the larger evaluation set~\cite{zhang2024reliability}.
 
-For the selected Fold 1 test-set case, prior-count and age mean contributions were 0.3247 and 0.1003 probability units. Prior count stayed positive, while the Caucasian-indicator contribution ranged from zero to 0.1273. The selected probability ranged from 0.9186 to 0.9792, showing a consistently positive classification for this case even while the wider test-set set had CII 0.0684. The distinction between a selected-case explanation and population-wide prediction behavior remains important when using SHAP~\cite{ponce2024practical,shapkernel}. Overall, MLP showed both dataset and stochastic instability, with the largest probability spread among the tested configurations under each design. Its relatively favorable absolute error and high test-case MRIP did not remove that sensitivity; the combined evidence points to different fitted probability functions with some persistent case-level feature roles~\cite{dusenberry2020uncertainty,lopez2022instability}.
+For the selected Fold 1 test-set case, prior-count and age mean contributions were 0.3247 and 0.1003 probability units. Prior count stayed positive, while the Caucasian-indicator contribution ranged from zero to 0.1273. The selected probability ranged from 0.9186 to 0.9792, showing a consistently positive classification for this case even while the wider test set had CII 0.0684. The distinction between a selected-case explanation and population-wide prediction behavior remains important when using SHAP~\cite{ponce2024practical,shapkernel}. Overall, MLP showed both dataset and stochastic instability, with the largest probability spread among the tested configurations under each design. Its relatively favorable absolute error and high test-case MRIP did not remove that sensitivity; the combined evidence points to different fitted probability functions with some persistent case-level feature roles~\cite{dusenberry2020uncertainty,lopez2022instability}.
 
 
+
+
+Figure~\ref{fig:ch4-mlp-stochastic-fold-curves} brings the test-set ROC and calibration evidence together across all ten training folds. The fold-mean AUC range was 0.6986--0.7055 (shared). Discrimination improves relative to the bootstrap experiment, while calibration departures remain at both probability extremes. The close fold-mean AUCs therefore coexist with the largest seed-based individual score variation among the tested configurations.
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/ROC_AUC/By_Model/ROC_AUC_MLP_Stochastic_Test_All_Folds_Mean.png}
+\caption{ROC-AUC}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{../../src/metrics/Stochastic/Calibration_Curve/By_Model/Calibration_Curve_MLP_Stochastic_Test_All_Folds.png}
+\caption{Calibration}
+\end{subfigure}
+\caption{Multilayer Perceptron: test-set all-fold ROC and calibration plots under stochastic instability. Each colored line represents one fold. ROC curves average runs within a fold; calibration curves pool runs within a fold using ten uniform probability bins.}\label{fig:ch4-mlp-stochastic-fold-curves}
+\end{figure}
 \clearpage
+
 \section{Cross-Model Comparative Analysis}\label{sec:ch4-comparison}
 \subsection{Instability Metrics}
 Tables~\ref{tab:ch4-instability-dataset} and~\ref{tab:ch4-instability-stochastic} bring the model-level results together. The comparisons retain the separate meanings of spread, original-model deviation, reference-class disagreement, and high-risk-set overlap. This follows the complementary views of individual stability developed by Riley and Collins and Lopez-Martinez et al.~\cite{riley2023stability,lopez2022instability}.
@@ -372,6 +639,45 @@ The seed experiment further separated model structure from enabled training proc
 
 The measures also differed in how much of the change they exposed. LR's nonzero dataset MAPE coexisted with relatively low CII, and the selected RF and MLP test-set case kept its class despite wide probability ranges. Conversely, high-risk membership could change while aggregate errors remained similar. These findings connect the individual prediction focus of Riley and Collins with Dusenberry et al.'s observation that average performance can leave individual variation unresolved~\cite{riley2023stability,dusenberry2020uncertainty}.
 
+Figures~\ref{fig:ch4-sd-boxplots}--\ref{fig:ch4-sd-stochastic-test} extend the SD comparison to every fold on the fixed test set under both instability designs. Each box describes differences among defendants' repeated-fit SDs within that fold. RF and MLP show much broader distributions than the linear models, especially under resampling. The distributions also retain upper tails that the mean SD alone does not describe. Figure~\ref{fig:ch4-probability-sd} locates this spread along the mean probability for Fold 1. The model-dependent shapes show that an average risk level does not imply the same degree of stability across classifiers. The scatter also retains isolated cases that are hidden when outliers are omitted from the boxplots, including the larger LSVC on seed effects noted in its model-specific discussion. The panels use the on configurations where available and the shared RF/MLP configurations, while the tables retain both off and on results.
+
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{../../src/metrics/Dataset/Per_Defendant_Prediction_Variability/By_Evaluation/Per_Defendant_Prediction_Variability_Dataset_Test_Across_Folds.png}
+\caption{Dataset instability: test-set By Evaluation SD boxplots across all ten folds and configurations. Each box summarizes defendants within one fold; whiskers mark the 2.5th and 97.5th percentiles, with outliers omitted.}\label{fig:ch4-sd-boxplots}
+\end{figure}
+
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{../../src/metrics/Stochastic/Per_Defendant_Prediction_Variability/By_Evaluation/Per_Defendant_Prediction_Variability_Stochastic_Test_Across_Folds.png}
+\caption{Stochastic instability: test-set By Evaluation SD boxplots across all ten folds and configurations. Each box summarizes defendants within one fold; whiskers mark the 2.5th and 97.5th percentiles, with outliers omitted.}\label{fig:ch4-sd-stochastic-test}
+\end{figure}
+
+
+
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.79\textheight,keepaspectratio]{Final_Manuscript/figures/ch4_probability_sd_test_fold1.pdf}
+\caption{Mean predicted probability versus defendant-level SD for the fixed test set in Fold 1. Rows show the five model families, using on or shared configurations; columns separate dataset and stochastic instability. Each point represents one defendant, colored by recorded outcome. Common axes permit direct comparison of probability spread.}\label{fig:ch4-probability-sd}
+\end{figure}
+
+The CII panels in Figure~\ref{fig:ch4-cii} show how class disagreement is distributed along the reference probability. The linear models' limited disagreement contrasts with the broader changes in RF and MLP; the stochastic XGBoost on panel also records the effect of enabled sampling. A zero CII can still accompany changing probabilities. Figure~\ref{fig:ch4-bootstrap-reference} makes that distinction visible by pairing MAPE with the original-versus-bootstrap probability scatter. The broader RF and MLP clouds show larger departures from the original fit, including changes for individuals whose classification may remain unchanged. These Fold 1 illustrations complement the ten-fold summaries rather than replacing them~\cite{riley2023stability,lopez2022instability}.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.79\textheight,keepaspectratio]{Final_Manuscript/figures/ch4_cii_test_fold1.pdf}
+\caption{Classification instability against reference probability for the fixed test set in Fold 1, using on or shared configurations. The dataset reference is the original-model probability; the stochastic reference is the mean probability across seeds. The vertical dashed line marks the classification threshold of 0.5. Points show the fraction of runs disagreeing with the corresponding reference class.}\label{fig:ch4-cii}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.79\textheight,keepaspectratio]{Final_Manuscript/figures/ch4_bootstrap_reference_test_fold1.pdf}
+\caption{Original-model reference diagnostics for the fixed test set in Fold 1, using on or shared configurations. Left: each defendant's mean absolute departure from the original probability (MAPE). Right: probabilities from all bootstrap fits against the original fit, with diagonal agreement lines. Orange lines and bands show medians and interquartile ranges within ten approximately equally populated reference-probability bins.}\label{fig:ch4-bootstrap-reference}
+\end{figure}
+
 
 Taken together, the test-set results identify LSVC off as the most stable configuration under dataset instability: it had the lowest mean and upper-percentile defendant SD, run-range width, MAPE, and CII, and the highest Top-10\% Jaccard. LR was a close alternative. MLP was the most affected by dataset instability in probability spread, original-model deviation, and classification disagreement, while RF was the most affected in high-risk membership, with the lowest Jaccard, 0.3373. Under stochastic instability, LR off, LSVC off, and XGBoost off tied for the most stable observed predictions, apart from numerical rounding; LR on retained unchanged classifications and high-risk membership despite negligible score variation. MLP was the most affected by stochastic instability on every reported seed-based instability measure, followed by RF and then XGBoost on. Thus LSVC off gave the strongest combined stability profile across the two experiments, while MLP was the least stable overall, subject to RF's worse bootstrap membership stability.
 
@@ -386,27 +692,27 @@ Table~\ref{tab:ch4-performance} compares the main probability and classification
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\caption{Test predictive performance. Each entry is the mean of ten within-fold run means. Data denotes bootstrap refits and Seed denotes fixed-partition seed refits.}\label{tab:ch4-performance}
-\begin{tabular}{@{}llrrrrr@{}}
+\caption{Test predictive performance. Scores average ten within-fold run means; run SD is the mean of the ten within-fold sample SDs of AUC. Data denotes bootstrap refits and Seed denotes fixed-partition seed refits.}\label{tab:ch4-performance}
+\begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Fit & Configuration & AUC & Brier & MAE & Accuracy & F1 \\
+Fit & Configuration & AUC & \makecell{Run SD\\(AUC)} & Brier & MAE & Accuracy & F1 \\
 \midrule
-Data & LR\_OFF & 0.7194 & 0.2136 & 0.4205 & 0.6612 & 0.6311 \\
-Data & LR\_ON & 0.7194 & 0.2136 & 0.4205 & 0.6612 & 0.6311 \\
-Data & RF & 0.6780 & 0.2455 & 0.4085 & 0.6328 & 0.6166 \\
-Data & XGB\_OFF & 0.7366 & 0.2068 & 0.4066 & 0.6764 & 0.6481 \\
-Data & XGB\_ON & 0.7367 & 0.2070 & 0.4043 & 0.6766 & 0.6493 \\
-Data & LSVC\_OFF & 0.7179 & 0.2138 & 0.4224 & 0.6594 & 0.6311 \\
-Data & LSVC\_ON & 0.7178 & 0.2139 & 0.4225 & 0.6592 & 0.6309 \\
-Data & MLP & 0.6748 & 0.2524 & 0.4025 & 0.6384 & 0.6070 \\
-Seed & LR\_OFF & 0.7215 & 0.2128 & 0.4204 & 0.6604 & 0.6316 \\
-Seed & LR\_ON & 0.7215 & 0.2128 & 0.4204 & 0.6604 & 0.6315 \\
-Seed & RF & 0.6884 & 0.2367 & 0.4075 & 0.6390 & 0.6223 \\
-Seed & XGB\_OFF & 0.7432 & 0.2041 & 0.4054 & 0.6747 & 0.6476 \\
-Seed & XGB\_ON & 0.7429 & 0.2042 & 0.4031 & 0.6780 & 0.6510 \\
-Seed & LSVC\_OFF & 0.7199 & 0.2131 & 0.4227 & 0.6578 & 0.6309 \\
-Seed & LSVC\_ON & 0.7198 & 0.2132 & 0.4227 & 0.6578 & 0.6311 \\
-Seed & MLP & 0.7026 & 0.2277 & 0.4010 & 0.6582 & 0.6271 \\
+Data & LR\_OFF & 0.7194 & 0.0028 & 0.2136 & 0.4205 & 0.6612 & 0.6311 \\
+Data & LR\_ON & 0.7194 & 0.0028 & 0.2136 & 0.4205 & 0.6612 & 0.6311 \\
+Data & RF & 0.6780 & 0.0086 & 0.2455 & 0.4085 & 0.6328 & 0.6166 \\
+Data & XGB\_OFF & 0.7366 & 0.0038 & 0.2068 & 0.4066 & 0.6764 & 0.6481 \\
+Data & XGB\_ON & 0.7367 & 0.0038 & 0.2070 & 0.4043 & 0.6766 & 0.6493 \\
+Data & LSVC\_OFF & 0.7179 & 0.0029 & 0.2138 & 0.4224 & 0.6594 & 0.6311 \\
+Data & LSVC\_ON & 0.7178 & 0.0030 & 0.2139 & 0.4225 & 0.6592 & 0.6309 \\
+Data & MLP & 0.6748 & 0.0106 & 0.2524 & 0.4025 & 0.6384 & 0.6070 \\
+Seed & LR\_OFF & 0.7215 & 0 & 0.2128 & 0.4204 & 0.6604 & 0.6316 \\
+Seed & LR\_ON & 0.7215 & $1.38\times10^{-6}$ & 0.2128 & 0.4204 & 0.6604 & 0.6315 \\
+Seed & RF & 0.6884 & 0.0022 & 0.2367 & 0.4075 & 0.6390 & 0.6223 \\
+Seed & XGB\_OFF & 0.7432 & 0 & 0.2041 & 0.4054 & 0.6747 & 0.6476 \\
+Seed & XGB\_ON & 0.7429 & 0.0012 & 0.2042 & 0.4031 & 0.6780 & 0.6510 \\
+Seed & LSVC\_OFF & 0.7199 & 0 & 0.2131 & 0.4227 & 0.6578 & 0.6309 \\
+Seed & LSVC\_ON & 0.7198 & $7.87\times10^{-5}$ & 0.2132 & 0.4227 & 0.6578 & 0.6311 \\
+Seed & MLP & 0.7026 & 0.0060 & 0.2277 & 0.4010 & 0.6582 & 0.6271 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -416,13 +722,54 @@ XGBoost had the highest test-set AUC and lowest Brier score under both experimen
 
 The relationship with instability also differed between models. RF and MLP combined greater individual variation with weaker AUC and Brier performance, but XGBoost on showed seed-based ranking changes while retaining the strongest discrimination. LR and LSVC had lower instability without the best outcome MAE. The collective result is therefore a set of trade-offs between consistency, ranking discrimination, and probability error. D'Amour et al.'s work on models with similar held-out performance and different further behavior supports examining these dimensions jointly~\cite{d2022underspecification}.
 
-Figure~\ref{fig:ch4-calibration} shows the pooled Fold 1 test-set curves behind the calibration examples in the model sections. RF and MLP departed substantially from the diagonal at both low and high predicted probabilities; the linear models also overestimated the observed frequency at the upper end. XGBoost's curve was closer in several of those bins but retained middle-range departures. These bin-level observations add information to the overall Brier score, whose value does not isolate calibration alone~\cite{rufibach2010use,sklearncalibration}.
+Figures~\ref{fig:ch4-mae-boxplots}--\ref{fig:ch4-mae-stochastic-test} display test-set run-level MAE separately for every configuration and fold under both instability designs. MLP's favorable mean MAE coexists with visible run-to-run variation, especially under resampling, whereas the deterministic seed configurations give collapsed within-fold distributions. Their positions can still differ across folds because the training partitions change, even when within-fold predictions are deterministic across seeds. This separates within-fold repeated-fit variation from between-fold differences in average error; neither is a substitute for the individual SD and CII diagnostics.
 
-\begin{figure}[htbp]
+
+\begin{figure}[p]
 \centering
-\includegraphics[width=\textwidth]{Final_Manuscript/figures/ch4_calibration_test_fold1.png}
-\caption{Pooled test-set calibration in Fold 1 for the dataset and stochastic experiments. Each line uses ten uniform probability bins and pools the corresponding configuration's runs, following Chapter 3. The diagonal indicates agreement between mean predicted probability and recorded event frequency. Interpretation follows the cited calibration guidance~\cite{sklearncalibration}.}\label{fig:ch4-calibration}
+\includegraphics[width=\textwidth]{../../src/metrics/Dataset/Per_Run_MAE/By_Evaluation/Per_Run_MAE_Dataset_Test_Across_Folds_Boxplot.png}
+\caption{Dataset instability: test-set By Evaluation outcome-MAE boxplots across all ten folds and configurations. Each box summarizes errors across runs within one fold; whiskers mark the 2.5th and 97.5th percentiles.}\label{fig:ch4-mae-boxplots}
 \end{figure}
+
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{../../src/metrics/Stochastic/Per_Run_MAE/By_Evaluation/Per_Run_MAE_Stochastic_Test_Across_Folds_Boxplot.png}
+\caption{Stochastic instability: test-set By Evaluation outcome-MAE boxplots across all ten folds and configurations. Each box summarizes errors across runs within one fold; whiskers mark the 2.5th and 97.5th percentiles.}\label{fig:ch4-mae-stochastic-test}
+\end{figure}
+
+
+
+
+The model-specific ROC results in Sections~\ref{sec:ch4-lr}--\ref{sec:ch4-mlp} provide the basis for the fold-level comparison. Their curves retain ten separate folds for each configuration, averaging runs within each fold. Table~\ref{tab:ch4-fold-auc} summarizes the range of those fold means. On the fixed test set, XGBoost's fold-mean AUCs remained above those of the other model families under both designs. Its dataset range was approximately 0.735--0.739, compared with 0.670--0.678 for MLP; under seed changes, the corresponding XGBoost range was approximately 0.741--0.746, compared with 0.682--0.693 for RF. Thus the mean test-set ranking was supported across the fitted training folds.
+
+The validation fold means in Table~\ref{tab:ch4-fold-auc} have wider between-fold differences. For example, XGBoost off's seed-experiment fold-mean AUC ranged from 0.7289 to 0.7823, while MLP's ranged from 0.6740 to 0.7529. These differences include changing validation observations as well as changing training partitions. Even seed-deterministic configurations can therefore have different fold-level AUCs. Such separation is distinct from stochastic instability within a fixed fold. The validation summaries also retain XGBoost as the strongest model family in mean AUC and Brier score, but RF has lower validation AUC than MLP under both experiments, illustrating why the evaluation set must accompany a worst-model conclusion.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Minimum--maximum fold-mean ROC-AUC across all ten folds. D and S denote dataset and stochastic experiments. Each endpoint is a fold's mean over runs; these ranges are descriptive and are not confidence intervals.}\label{tab:ch4-fold-auc}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Configuration & D test & S test & D validation & S validation \\
+\midrule
+LR\_OFF & 0.7185--0.7209 & 0.7204--0.7227 & 0.7136--0.7642 & 0.7153--0.7665 \\
+LR\_ON & 0.7185--0.7209 & 0.7204--0.7227 & 0.7136--0.7642 & 0.7153--0.7665 \\
+LSVC\_OFF & 0.7170--0.7197 & 0.7187--0.7216 & 0.7121--0.7637 & 0.7133--0.7661 \\
+LSVC\_ON & 0.7169--0.7195 & 0.7186--0.7215 & 0.7120--0.7637 & 0.7134--0.7662 \\
+XGB\_OFF & 0.7355--0.7385 & 0.7406--0.7461 & 0.7218--0.7739 & 0.7289--0.7823 \\
+XGB\_ON & 0.7351--0.7386 & 0.7412--0.7454 & 0.7216--0.7734 & 0.7279--0.7786 \\
+RF & 0.6738--0.6811 & 0.6823--0.6930 & 0.6539--0.7105 & 0.6527--0.7272 \\
+MLP & 0.6705--0.6784 & 0.6986--0.7055 & 0.6527--0.7179 & 0.6740--0.7529 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+The all-fold calibration plots presented in Sections~\ref{sec:ch4-lr}--\ref{sec:ch4-mlp} show how the model-specific patterns compare on the fixed test set. Within each curve, repeated predictions and outcomes are pooled only for that configuration and fold, using ten uniform probability bins. RF and MLP retain marked departures from the diagonal at low and high predicted probabilities; the linear models also overestimate observed recidivism in their highest-risk bins. XGBoost is closer in several regions but still has middle-range departures. These are descriptive calibration patterns, and their variation is not a direct estimate of seed-induced instability.
+
+The curves also clarify the interpretation of the Brier score. A low overall squared probability error can coexist with local departures from predicted--observed agreement, and a stable score-generating procedure can reproduce those departures. The displayed curves therefore complement the Brier and AUC summaries rather than establishing that the leading model is uniformly calibrated across all folds and risk regions~\cite{rufibach2010use,sklearncalibration}.
 
 
 Overall, XGBoost was the best-performing model across the broadest set of predictive criteria. Under dataset instability, XGBoost on had the highest AUC, accuracy, F1, and TPR, while off had the lowest Brier score and overall FPR and the highest precision. Under stochastic instability, off led AUC and Brier score, while on led accuracy, F1, precision, TPR, and overall FPR. MLP was best on MAE in both experiments, whereas LSVC on had the highest MAE, with both LSVC configurations rounding to 0.4227 in the seed experiment. The weakest model depended on the criterion: under dataset instability, MLP had the lowest AUC, F1, and TPR and the highest Brier score, while RF had the lowest accuracy and precision and the highest overall FPR. Under stochastic instability, RF was worst on AUC, Brier score, accuracy, F1, precision, and overall FPR; MLP retained the lowest TPR. These are descriptive rankings of the reported means; the calibration curves do not establish a single best or worst model across all probability bins.
@@ -454,9 +801,9 @@ MLP & 0.5131 & 0.4648 & 0.4131 & 0.2349 & 0.4170 & 0.2017 \\
 
 LR and LSVC had low probability instability but the largest mean maximum FPR gaps in the test-set summaries. RF and MLP had larger score variation with smaller gaps, and XGBoost combined intermediate dataset spread with the smallest dataset gaps. Under seed changes, XGBoost on had more instability but a slightly smaller mean gap than off. These comparisons do not show a common ordering between model instability and demographic FPR disparity. They support the fairness literature's emphasis on stating the criterion being examined~\cite{propublica2016analysis,corbett2017algorithmic}.
 
-The gap also needs its group-level context. The test-set set has 289 Black and 255 White non-recidivists, but only three Asian and two Native American non-recidivists. The latter groups' rates move in large steps after a single changed classification. Furthermore, taking the gap within each run before averaging can produce a larger value than the gap between averaged group rates; this explains why LR's mean maximum gap exceeds its Black--White mean-rate difference. Reading the rates and denominators together preserves the error-analysis approach while identifying what drives this study's multi-group summary~\cite{propublica2016analysis,flores2016false}.
+The gap also needs its group-level context. The test set has 289 Black and 255 White non-recidivists, but only three Asian and two Native American non-recidivists. The latter groups' rates move in large steps after a single changed classification. Furthermore, taking the gap within each run before averaging can produce a larger value than the gap between averaged group rates; this explains why LR's mean maximum gap exceeds its Black--White mean-rate difference. Reading the rates and denominators together preserves the error-analysis approach while identifying what drives this study's multi-group summary~\cite{propublica2016analysis,flores2016false}.
 
-Validation gives further reason to retain the evaluation-set distinction. Dataset validation gaps were about 0.473--0.475 for the linear models, compared with 0.591--0.605 on the fixed test-set set; RF's corresponding values were 0.5133 and 0.4663. These differences reflect the evaluated observations and group composition as well as the fitted predictions. Group FPRs therefore contextualize instability, but do not supply a single fairness verdict across all criteria, a distinction central to the COMPAS debate~\cite{dieterich2016compas,corbett2017algorithmic}.
+Validation gives further reason to retain the evaluation-set distinction. Dataset validation gaps were about 0.473--0.475 for the linear models, compared with 0.591--0.605 on the fixed test set; RF's corresponding values were 0.5133 and 0.4663. These differences reflect the evaluated observations and group composition as well as the fitted predictions. Group FPRs therefore contextualize instability, but do not supply a single fairness verdict across all criteria, a distinction central to the COMPAS debate~\cite{dieterich2016compas,corbett2017algorithmic}.
 
 
 Under the study's mean maximum racial-group FPR-gap criterion, XGBoost was the fairest model in the test-set comparison: off had the smallest dataset gap, 0.4050, and on had the smallest stochastic gap, 0.4121. LSVC on was the least fair by this criterion in both experiments, with the largest gaps, 0.6051 and 0.5239; LR also had comparatively large gaps. These conclusions concern the maximum disparity across represented groups on the fixed test set. A narrower Black--White comparison gives MLP the smallest difference between mean FPRs under dataset instability, narrowly below RF, and RF the smallest under stochastic instability. The fairness ranking therefore depends on the stated group comparison and criterion.
@@ -534,13 +881,13 @@ For explanation consistency, the linear models showed the strongest qualitative 
 
 \clearpage
 \section[Synthesis of Findings and Implications for Recidivism Prediction]{Synthesis of Findings and Implications\\for Recidivism Prediction}\label{sec:ch4-synthesis}
-The findings show that model instability depends on both the fitted model and the source of variation. LR and LSVC had the smallest dataset probability spread and remained highly consistent across seeds. XGBoost was more sensitive to resampled training data, and its seed behavior changed when row and column sampling were enabled. RF and MLP changed under both designs, with MLP showing the largest score spread and RF the weakest bootstrap high-risk overlap. These are different forms of instability rather than one common change shared by every classifier, matching the complementary stability questions raised by Riley and Collins and Lopez-Martinez et al.~\cite{riley2023stability,lopez2022instability}.
+The combined results identify a distinct overall instability profile for each model. LR had low dataset instability and negligible seed sensitivity, including with its stochastic solver enabled, making changes to the training sample its principal observed source of instability. LSVC off was the most stable configuration under dataset resampling across all reported instability measures and showed unchanged predictions across seeds, while LSVC on introduced small average stochastic changes with isolated larger individual effects. XGBoost had intermediate dataset instability; its off configuration showed unchanged predictions across seeds, whereas enabling row and column sampling introduced measurable stochastic instability. RF was sensitive to both sources, with greater probability spread and classification disagreement than the linear models and XGBoost, and the weakest bootstrap high-risk membership overlap. MLP was the most unstable in probability spread and classification disagreement under both experiments and also had the weakest seed-based high-risk overlap. These profiles bring together the complementary score, classification, and membership perspectives of Riley and Collins and Lopez-Martinez et al.~\cite{riley2023stability,lopez2022instability}.
 
-The final stability ranking places LSVC off first under dataset instability across all reported instability measures, with LR close behind. LR off, LSVC off, and XGBoost off shared the strongest seed stability. MLP was most affected by both dataset and stochastic instability in probability spread and classification disagreement, while RF had the worst bootstrap high-risk membership stability. MLP was also worst on seed-based high-risk overlap. Dataset changes produced greater instability than seed changes for every corresponding configuration, although RF and MLP remained sensitive to both sources and XGBoost's seed sensitivity depended on enabled sampling.
+Across corresponding configurations, dataset resampling produced greater observed instability than seed changes. LSVC off provided the strongest combined stability profile, with LR close behind; LR off, LSVC off, and XGBoost off shared unchanged seed-based predictions. MLP's greater score and classification instability and RF's weaker bootstrap high-risk overlap show why the final judgment must identify both the perturbation source and the prediction consequence.
 
 The relationship with performance was also model-specific. XGBoost's strong AUC and Brier results coexisted with changes in seed-based high-risk membership. MLP's favorable MAE did not imply low squared probability error or low prediction variability. The linear models offered more consistent scores without dominating every performance measure. These results support evaluating the stability of individual predictions alongside average error and discrimination, as argued by Dusenberry et al., and retaining the different meanings of absolute and squared outcome errors~\cite{dusenberry2020uncertainty,trick2023normative}.
 
-XGBoost performed best across the broadest range of predictive metrics: on led dataset AUC, accuracy, F1, and TPR, while off led dataset Brier score, precision, and overall FPR; in the seed experiment, off led AUC and Brier score and on led the remaining classification measures. MLP had the best MAE in both experiments, and LSVC had the worst, with on giving the highest unrounded value in each. Under dataset instability, MLP was worst on AUC, Brier score, F1, and TPR, whereas RF was worst on accuracy, precision, and overall FPR. Under stochastic instability, RF was worst on all those predictive measures except TPR, for which MLP remained lowest. The calibration plots showed departures even for the stronger models, so the Brier ranking alone does not establish a calibration winner.
+XGBoost performed best across the broadest range of predictive metrics: on led dataset AUC, accuracy, F1, and TPR, while off led dataset Brier score, precision, and overall FPR; in the seed experiment, off led AUC and Brier score and on led the remaining classification measures. MLP had the best MAE in both experiments, and LSVC had the worst, with on giving the highest unrounded value in each. Under dataset instability, MLP was worst on AUC, Brier score, F1, and TPR, whereas RF was worst on accuracy, precision, and overall FPR. Under stochastic instability, RF was worst on all those predictive measures except TPR, for which MLP remained lowest. The calibration plots showed departures even for the stronger models, so the Brier ranking alone does not establish a calibration winner. The all-fold displays reinforce this distinction: narrow test-set AUC ranges coexisted with regional calibration departures across the fitted training partitions.
 
 Fairness and reliability added evidence that the instability measures could not supply. The more stable linear predictions still had sizeable racial-group FPR differences, while high selected-case MRIP for RF and MLP coexisted with substantial instability elsewhere in the evaluation data. Group errors describe who receives false alarms, and MRIP describes error within specified neighborhoods. Their different rankings therefore reveal separate properties of the fitted models rather than contradictory answers to the same question~\cite{propublica2016analysis,corbett2017algorithmic,zhang2024reliability}.
 
