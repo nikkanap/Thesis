@@ -20,6 +20,8 @@
 \usepackage{tabto}
 \usepackage{booktabs}
 \usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 \usepackage{tabularx}
 \usepackage{makecell}
 \usepackage{float}
@@ -120,6 +122,7 @@
 \numberwithin{equation}{section}
 \renewcommand{\theequation}{\thesection.\arabic{equation}}
 \setlength{\tclineskip}{1.05\baselineskip}
+%\setcounter{tocdepth}{2}
 
 \begin{document}
 
@@ -134,15 +137,15 @@
 
 % ------------------------------------------------------------------------
 
-\title{An Empirical Analysis of Dataset and Stochastic Instability in Classification Models for Recidivism Risk Prediction Using the COMPAS Dataset}
+\title{Dataset and Stochastic Instability in Classification Models for Recidivism Risk Prediction}
 
 \bs
 \author{Nikka Angela E. Naputo}
 \degreeinitial{B.S.C.S.}
 \major{Computer Science}
 \adviser{Asst. Prof.\ Ryan Rey M. Daga}
-\firstreader{Allan Fritzgerald N. Amistoso}
-\secondreader{Samson Jr.\ D. Rollo}
+\firstreader{Prof.\ Allan Fritzgerald N. Amistoso}
+\secondreader{Prof.\ Samson Jr.\ D. Rollo}
 \dean{Prof.\ Rolly G. Fuentes}
 \submityear{November 2026}
 \studentid{202212944}
@@ -185,12 +188,12 @@
 \setlinespacing{1.66}
 % ------------------------------------------------------------------------
 
-\include{chapter1} %iintroduction
+\include{chapter1} %introduction
 \include{chapter2} %RRL
 \include{chapter3} %methodology
 \include{chapter4} %results and discussion
 \include{chapter5} %conclusions and recommendations
-\include{appendix}
+%\include{appendix}
 
 % ------------------------------------------------------------------------
 \INPUT{biblio.bib} 
