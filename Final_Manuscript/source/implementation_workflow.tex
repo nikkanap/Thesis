@@ -1,59 +1,119 @@
-% Editable workflow figure; included within the Chapter 3 figure environment.
+% Editable workflow with the stage arrangement of proposed_methodology.png.
+% Experiment details follow the current implementation in src/.
 \begingroup
-\footnotesize
-\setlength{\fboxsep}{6pt}
-\fbox{\begin{minipage}{0.90\linewidth}
-\centering
-\textbf{PREPARED DATA AND COMMON DESIGN}\\[0.2em]
-One-hot-encoded COMPAS features and binary outcomes; fixed test partition.\\
-Ten matched training/validation folds; eight configurations:\\
-LR off/on, LSVC off/on, XGBoost off/on, RF, and MLP.
-\end{minipage}}
-\par\vspace{0.2em}$\Downarrow$\par\vspace{0.2em}
-\begin{minipage}[t]{0.48\linewidth}
-\centering
-\fbox{\begin{minipage}[t]{0.88\linewidth}
-\centering
-\textbf{DATASET INSTABILITY}\\[0.2em]
-100 bootstrap samples per training fold.\\
-Model seed fixed at 42.\\
-Fit preprocessing to each bootstrap sample.\\
-Fit one original-fold reference per configuration.
-\end{minipage}}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.48\linewidth}
-\centering
-\fbox{\begin{minipage}[t]{0.88\linewidth}
-\centering
-\textbf{STOCHASTIC INSTABILITY}\\[0.2em]
-Ten seed-based fits per training fold.\\
-Seeds $1,\ldots,10$.\\
-Training observations and preprocessing fixed.\\
-Same eight configurations and evaluation cases.
-\end{minipage}}
-\end{minipage}
-\par\vspace{0.2em}$\Downarrow$\par\vspace{0.2em}
-\fbox{\begin{minipage}{0.90\linewidth}
-\centering
-\textbf{PREDICTIONS AND NUMERICAL MEASURES}\\[0.2em]
-Validation and fixed-test probabilities saved by configuration, fold, and run.\\
-Both experiments: individual spread, CII, Top-$K$ overlap, performance, and group FPRs.\\
-Dataset only: original-model MAPE and original-versus-bootstrap comparisons.
-\end{minipage}}
-\par\vspace{0.2em}$\Downarrow$\par\vspace{0.2em}
-\fbox{\begin{minipage}{0.90\linewidth}
-\centering
-\textbf{VISUAL DIAGNOSTICS AND SELECTED CASES}\\[0.2em]
-Mean probability--SD, CII, calibration, ROC, and distribution plots.\\
-MRIP and SHAP for the same selected validation and test defendants across fits.
-\end{minipage}}
-\par\vspace{0.2em}$\Downarrow$\par\vspace{0.2em}
-\fbox{\begin{minipage}{0.90\linewidth}
-\centering
-\textbf{COMPARISON AND INTERPRETATION}\\[0.2em]
-Compare instability within each perturbation design and configuration.\\
-Interpret patterns alongside performance, group errors, local reliability,\\
-selected-case contributions, and model structure.
-\end{minipage}}
+\setlength{\fboxsep}{3pt}
+\setlength{\fboxrule}{0.5pt}
+\setlength{\emergencystretch}{1em}
+\definecolor{workflowBorder}{HTML}{59636B}
+\definecolor{workflowDataset}{HTML}{D9EED6}
+\definecolor{workflowProcessing}{HTML}{F1DCF6}
+\definecolor{workflowTraining}{HTML}{DCEAFB}
+\definecolor{workflowEvaluation}{HTML}{F5E4D6}
+\definecolor{workflowInstability}{HTML}{DDEBFA}
+\definecolor{workflowPerformance}{HTML}{D9EBD2}
+\definecolor{workflowFairness}{HTML}{FFF0C2}
+\definecolor{workflowReliability}{HTML}{E6EBCB}
+\definecolor{workflowFeatures}{HTML}{D0EBED}
+\definecolor{workflowFinal}{HTML}{F6D9D4}
+
+\newcommand{\workflowitem}[1]{%
+  \par\noindent\hangindent=0.8em\hangafter=1
+  \makebox[0.8em][l]{\textbullet}#1\par}
+\newcommand{\workflowheading}[1]{%
+  \par\smallskip{\centering\bfseries #1\par}\smallskip}
+\newcommand{\workflowmetricbox}[3]{%
+  \par\noindent\fcolorbox{workflowBorder}{#1}{%
+    \begin{minipage}{4.05cm}
+      {\centering\bfseries #2\par}\smallskip
+      \raggedright #3
+    \end{minipage}}\par\vspace{1.5mm}}
+
+\begin{tikzpicture}[
+  font=\fontsize{8.5}{10}\selectfont,
+  stage/.style={draw=workflowBorder, line width=0.7pt,
+    inner sep=4pt, outer sep=0pt, align=left},
+  flow/.style={-{Stealth[length=2mm,width=1.4mm]},
+    draw=workflowBorder, line width=0.8pt}
+]
+  % Dataset and preprocessing share the first column.
+  \node[stage, fill=workflowDataset, text width=2.35cm,
+    anchor=north west] (dataset) at (0,0) {
+    \workflowheading{DATASET}
+    Prepared COMPAS data from iModels on Hugging Face.\par\smallskip
+    Supplied one-hot features and train/test split.\par\smallskip
+    Target: \texttt{is\_recid}.
+  };
+  \node[stage, fill=workflowProcessing, text width=2.35cm,
+    anchor=north west] (processing)
+    at ([yshift=-8mm]dataset.south west) {
+    \workflowheading{DATA PROCESSING}
+    \workflowitem{Convert partitions to DataFrames.}
+    \workflowitem{Separate features, labels, and defendant IDs.}
+    \workflowitem{Ten matched, shuffled K-fold splits; seed 42.}
+    \workflowitem{Standardize LR, LSVC, and MLP only.}
+    \workflowitem{Fit scalers per bootstrap or fixed training fold.}
+    \workflowitem{Retain the fixed test set.}
+  };
+
+  % Both experiments and their prediction files sit within model training.
+  \node[stage, fill=workflowTraining, text width=3.2cm,
+    anchor=north west] (training) at (3.1,0) {
+    \workflowheading{MODEL TRAINING}
+    \workflowheading{Models and configurations}
+    \workflowitem{LR, RF, XGBoost, LSVC, and MLP.}
+    \workflowitem{LR, LSVC, XGBoost: off/on variants.}
+    \workflowheading{Dataset instability}
+    \workflowitem{100 bootstrap samples per training fold, drawn with replacement.}
+    \workflowitem{Same sample sequence across configurations; random seed 42.}
+    \workflowitem{One original-fold reference fit per configuration and fold.}
+    \workflowheading{Stochastic instability}
+    \workflowitem{Ten fits per training fold; seeds $1,\ldots,10$.}
+    \workflowitem{Training observations and fold preprocessing stay fixed.}
+    \workflowheading{Prediction generation}
+    \workflowitem{Save validation and fixed-test probabilities per run.}
+    \workflowitem{Save original, unsampled reference predictions separately.}
+  };
+
+  % Evaluation retains the reference image's nested metric groups.
+  \node[stage, fill=workflowEvaluation, text width=4.35cm,
+    anchor=north west] (evaluation) at (7.05,0) {
+    \workflowheading{EVALUATION AND ANALYSIS}
+    \workflowmetricbox{workflowInstability}{INSTABILITY}{%
+      \workflowitem{Per-Defendant Prediction Variability}
+      \workflowitem{Classification Instability Index (CII)}
+      \workflowitem{Top-K Jaccard (K=10)}
+      \workflowitem{Mean Absolute Prediction Error (MAPE)}
+      \workflowitem{Display instability metrics through appropriate visualization methods.}
+    \workflowmetricbox{workflowPerformance}{PERFORMANCE}{%
+      \workflowitem{ROC-AUC}
+      \workflowitem{Brier score}
+      \workflowitem{Per-Run Mean Absolute Error (MAE)}
+      \workflowitem{Accuracy, F1, precision, TPR, and FPR.}
+      \workflowitem{Display performance metrics through appropriate visualization methods.}
+    \workflowmetricbox{workflowFairness}{FAIRNESS}{%
+      \workflowitem{Racial Demographic False-Positive Rates}
+      \workflowitem{Interpret rates with group non-recidivist counts.}}
+    \workflowmetricbox{workflowReliability}{RELIABILITY}{%
+      \workflowitem{Selected-case MRIP using nearby training observations.}
+      \workflowitem{Error tolerance $0.15$; standardized radius $0.5$.}}
+    \workflowmetricbox{workflowFeatures}{FEATURE CONTRIBUTIONS}{%
+      \workflowitem{SHAP for selected validation and test cases.}
+      \workflowitem{Signed mean contributions and their spread across runs.}}
+  };
+
+  \node[stage, fill=workflowFinal, text width=2.5cm,
+    anchor=west] (final) at ([xshift=4.5mm]evaluation.east) {
+    \workflowheading{FINAL ANALYSIS}
+    \workflowitem{Compare models and off/on configurations within each experiment.}
+    \workflowitem{Relate instability to performance, fairness, and selected-case reliability.}
+    \workflowitem{Use model structure and SHAP patterns to interpret prediction changes.}
+    \workflowitem{Synthesize implications for recidivism prediction.}
+  };
+
+  \draw[flow] (dataset.south) -- (processing.north);
+  \draw[flow] (processing.east) -- ++(2mm,0) |- (training.west);
+  \draw[flow] (training.east) -- ++(2mm,0) |- (evaluation.west);
+  \draw[flow] (evaluation.east) -- (final.west);
+\end{tikzpicture}
 \par
 \endgroup
