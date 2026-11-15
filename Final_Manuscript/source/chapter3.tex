@@ -129,26 +129,26 @@ The numerical measures and visualizations are applied as indicated in Table~\ref
 
 \begin{table}[ht]
 \centering
-\caption{Applicability of evaluation measures and visualizations}\label{tab:metric-applicability}
+\caption{Applicability of Evaluation Metrics}\label{tab:metric-applicability}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xcc@{}}
 \toprule
 \textbf{Metric type} & \textbf{Measure} & \textbf{Visualization} & \textbf{Dataset} & \textbf{Stochastic} \\
 \midrule
-Instability & Per-defendant variability & SD boxplots, Mean-Probability-vs-SD Plot & Yes & Yes \\
-Instability & Per-Defendant Prediction Variability & Original-vs-Bootstrap Scatter Plot & Yes & No \\
-Instability & Classification Instability Index (CII) & Scatter Plot & Yes & Yes \\
-Instability & Top-$K$ Jaccard similarity & None & Yes & Yes \\
-Instability & Mean Absolute Prediction Error (MAPE) & MAPE Instability Plot & Yes & No \\
-Performance & Per-run Mean Absolute Error (MAE) & Boxplot & Yes & Yes \\
-Performance & Brier score & None & Yes & Yes \\
-Performance & Calibration & Pooled Calibration Plot & Yes & Yes \\
-Performance & ROC-AUC & Mean ROC Curve & Yes & Yes \\
+Instability & Per-defendant variability & Boxplots and Scatter Plots & Yes & Yes \\
+Instability & Per-Defendant Prediction Variability & Scatter Plots & Yes & No \\
+Instability & Classification Instability Index (CII) & Scatter Plots & Yes & Yes \\
+Instability & Top-$K$ Jaccard similarity & Table & Yes & Yes \\
+Instability & Mean Absolute Prediction Error (MAPE) & Scatter Plots & Yes & No \\
+Performance & Per-run Mean Absolute Error (MAE) & Boxplots & Yes & Yes \\
+Performance & Brier score & Table & Yes & Yes \\
+Performance & Calibration & Line Plots & Yes & Yes \\
+Performance & ROC-AUC & Line Plots & Yes & Yes \\
 Performance & Supplementary Metrics & Table & Yes & Yes \\
 Fairness & Racial Demographic False Positive Rate (RDPFR) & Table & Yes & Yes \\
 Reliability & Model Reliability for Individual Prediction (MRIP) & Table & Yes & Yes \\
-Feature Contribution & SHAP Contributions & Contribution Plot & Yes & Yes \\
+Feature Contribution & SHAP Contributions & Beeswarm Plots & Yes & Yes \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -520,7 +520,7 @@ The experiments were run on the device described in Table~\ref{tab:laptop_specs}
 \end{table}
 }
 
-In addition, the study uses the programming language Python for the development of the program due to its simple syntax, and rich ecosystem of libraries and frameworks, many of which are designed for ML development. The following Python libraries are used: 
+In addition, the study uses the programming language Python for the development of the program due to its simple syntax, and rich ecosystem of libraries and frameworks, many of which are designed for ML development. The following Python libraries are used:
 
 \textbf{\texttt{datasets:}} Datasets provides methods for importing datasets from the Hugging Face Hub. This library is used to import the iModel's one-hot encoded version of the ProPublica COMPAS Recidivism Dataset.
 
@@ -552,65 +552,80 @@ In addition, the study uses the programming language Python for the development 
 \captionof{figure}{Implementation workflow for the dataset- and stochastic-instability experiments. RF and MLP are shared benchmarks in the off/on comparisons.}\label{fig:Proposed Methodology Implementation}
 \end{minipage}\par
 
-Figure~\ref{fig:Proposed Methodology Implementation} summarizes the workflow. The two experiments use K-fold data partitions and default or common model configurations, then differ in the source of variation introduced during repeated fitting. The procedure retains predictions and summaries by configuration, fold, run, and evaluation set.
+Figure~\ref{fig:Proposed Methodology Implementation} summarizes the five implementation stages: dataset loading, data processing, model training, evaluation and analysis, and final analysis. The two experiments use K-fold data partitions and default or common model configurations, then differ in the source of variation introduced during repeated fitting. The procedure retains predictions and summaries by configuration, fold, run, and evaluation set.
 
 
 \begin{enumerate}
-  \item \textbf{Dataset Importing and Case Identification:}
-  The \texttt{datasets} library loads the prepared COMPAS training and test partitions, which are stored as pandas DataFrames. The binary \texttt{is\_recid} column supplies the target outcome, with 1 denoting recidivism and 0 denoting no recidivism. The existing one-hot-encoded features are used as supplied.
 
-  A row identifier is assigned within each original partition before the fold split. These identifiers are retained for matching predictions and selected-case analyses across repeated fits, and are excluded from the model inputs. The supplied test partition remains fixed throughout both experiments.
+\item \textbf{Dataset:}
+The \texttt{datasets} library loads the prepared COMPAS training and test partitions, which are stored as pandas DataFrames. The binary \texttt{is\_recid} column supplies the target outcome, with 1 denoting recidivism and 0 denoting no recidivism. The existing one-hot-encoded features are used as supplied.
 
-  \item \textbf{Common Fold Partitions and Preprocessing:}
-  The supplied training partition is divided using ten-fold \texttt{KFold} with shuffling and \texttt{random\_state=42}. The split is not stratified. Each iteration uses nine folds for training and the remaining fold for validation, giving 4,443 or 4,444 training rows and 494 or 493 validation rows, respectively. The same split settings reproduce the same training and validation observations in the dataset and stochastic experiments. Every configuration uses these common partitions; validation and test observations are excluded from fitting the corresponding model and scaler.
+\item \textbf{Data Processing:}
+A row identifier is assigned within each original partition before the fold split. These identifiers are retained for matching predictions and selected-case analyses across repeated fits, and are excluded from the model inputs. The supplied test partition remains fixed throughout both experiments.
 
-  LR, LSVC, and MLP use standardized inputs. In the dataset experiment, \texttt{StandardScaler} is fitted separately to each bootstrap sample and applied to that fit's validation and test inputs. Separate scalers are fitted to the original fold training partitions for the reference models. In the stochastic experiment, each fold's scaler is fitted once to its fixed training partition and reused across seeds. RF and XGBoost use the unstandardized features. MRIP additionally standardizes its reference features to calculate neighborhood distances, as specified under the reliability metric.
+The supplied training partition is divided using ten-fold \texttt{KFold} with shuffling and \texttt{random\_state=42}. The split is not stratified. Each iteration uses nine folds for training and the remaining fold for validation, giving 4,443 or 4,444 training rows and 494 or 493 validation rows, respectively. The same split settings reproduce the same training and validation observations in the dataset and stochastic experiments. Every configuration uses these common partitions; validation and test observations are excluded from fitting the corresponding model and scaler.
 
-  \item \textbf{Model Configurations and Dataset-Instability Fits:}
-  The eight configurations are LR off/on, LSVC off/on, XGBoost off/on, RF, and MLP. They use the settings in Table~\ref{tab:model-configurations}. Configuration-specific parameters remain fixed across repeated fits; the procedure does not tune hyperparameters or select alternative feature sets. Each LSVC fit includes five-fold sigmoid calibration within its training data; the fitted pipeline averages the probabilities from the five calibrated classifiers for the common evaluation measures.
+LR, LSVC, and MLP use standardized inputs. In the dataset experiment, \texttt{StandardScaler} is fitted separately to each bootstrap sample and applied to that fit's validation and test inputs. Separate scalers are fitted to the original fold training partitions for the reference models. In the stochastic experiment, each fold's scaler is fitted once to its fixed training partition and reused across seeds. RF and XGBoost use the unstandardized features. MRIP additionally standardizes its reference features to calculate neighborhood distances, as specified under the reliability metric.
 
-  For every outer fold, 100 samples are drawn with replacement from that fold's training observations, following the bootstrap procedure~\cite{efron2000bootstrap,riley2023stability}. Each sample has the same number of rows as its source training partition, with observations repeated or omitted through resampling. One generator initialized with seed 42 produces the sequence of samples; it is not reset before each draw. All eight configurations are fitted to the same sequence of bootstrap samples, with the model random state held at 42. This holds the selected seed fixed while the training observations and any fitted scaling change.
+\item \textbf{Model Training:}
+\begin{enumerate}
 
-  One additional reference model per configuration and fold is fitted to the original, unbootstrapped training partition using the same configuration-specific settings and model seed 42. Its validation and test predictions provide the reference for dataset MAPE, dataset CII, and the original-versus-bootstrap prediction scatter. This gives 8,000 bootstrap fits and 80 reference fits across the ten folds.
+\item \textbf{Models and Configurations:}
+The eight configurations are LR off/on, LSVC off/on, XGBoost off/on, RF, and MLP. They use the settings in Table~\ref{tab:model-configurations}. Configuration-specific parameters remain fixed across repeated fits; the procedure does not tune hyperparameters or select alternative feature sets. Each LSVC fit includes five-fold sigmoid calibration within its training data; the fitted pipeline averages the probabilities from the five calibrated classifiers for the common evaluation measures.
 
-  \item \textbf{Stochastic-Instability Fits:}
-  Each configuration is fitted ten times to the same training partition in each fold, using $S=\{1,\ldots,10\}$ as the model random-state values. The fold observations, feature transformations, and configuration-specific hyperparameters remain unchanged across these runs. This repeated-seed design follows the approach used by Lopez-Martinez et al.~\cite{lopez2022instability} and produces 800 fitted models across the eight configurations and ten folds.
+\item \textbf{Dataset Instability:}
+For every outer fold, 100 samples are drawn with replacement from that fold's training observations, following the bootstrap procedure~\cite{efron2000bootstrap,riley2023stability}. Each sample has the same number of rows as its source training partition, with observations repeated or omitted through resampling. One generator initialized with seed 42 produces the sequence of samples; it is not reset before each draw. All eight configurations are fitted to the same sequence of bootstrap samples, with the model random state held at 42. This holds the selected seed fixed while the training observations and any fitted scaling change.
 
-  Both off and on variants are repeated under these seeds. The comparison examines seed sensitivity under each configured training procedure, including settings that may produce little or no variation. For stochastic CII, the reference class is obtained by thresholding each defendant's mean probability across the ten seed fits. Riley and Collins' original-model MAPE and the original-versus-bootstrap scatter are used only in the dataset experiment.
+One additional reference model per configuration and fold is fitted to the original, unbootstrapped training partition using the same configuration-specific settings and model seed 42. Its validation and test predictions provide the reference for dataset MAPE, dataset CII, and the original-versus-bootstrap prediction scatter. This gives 8,000 bootstrap fits and 80 reference fits across the ten folds.
 
-  \item \textbf{Prediction Generation:}
-  Each saved model generates positive-class probabilities for its corresponding validation fold and the fixed test set. Prediction files retain one column per bootstrap or seed run, separately for each configuration, fold, and evaluation set. LR, LSVC, and MLP receive the evaluation inputs transformed with the scaler associated with that fit; tree-based models receive the unstandardized inputs.
+\item \textbf{Stochastic Instability:}
+Each configuration is fitted ten times to the same training partition in each fold, using $S=\{1,\ldots,10\}$ as the model random-state values. The fold observations, feature transformations, and configuration-specific hyperparameters remain unchanged across these runs. This repeated-seed design follows the approach used by Lopez-Martinez et al.~\cite{lopez2022instability} and produces 800 fitted models across the eight configurations and ten folds.
 
-  Each row in a prediction file corresponds to one evaluated defendant, while each column records probabilities from one fitted run. The row order stays the same across runs so the scores can be compared for the same person. Bootstrap columns are labeled \texttt{Bootstrap\_1}, \texttt{Bootstrap\_2}, and so on; seed-based columns use \texttt{Random\_Seed\_1}, \texttt{Random\_Seed\_2}, and so on. In the dataset experiment, original-fold reference probabilities are generated for the same observations and saved separately. Saving these files allows probability-based metrics and plots to be recalculated without retraining the models.
+Both off and on variants are repeated under these seeds. The comparison examines seed sensitivity under each configured training procedure, including settings that may produce little or no variation. For stochastic CII, the reference class is obtained by thresholding each defendant's mean probability across the ten seed fits. Riley and Collins' original-model MAPE and the original-versus-bootstrap scatter are used only in the dataset experiment.
 
-  \item \textbf{Numerical Evaluation and Visual Diagnostics:}
-  The post-metrics module, \texttt{post\_metrics.py}, reads the saved prediction files and produces numerical summaries and plots for each configuration, fold, and evaluation set. The matching labels supply the observed outcomes for performance and fairness calculations, while defendant identifiers link the instability results to individual cases.
+\item \textbf{Prediction Generation:}
+Each saved model generates positive-class probabilities for its corresponding validation fold and the fixed test set. Prediction files retain one column per bootstrap or seed run, separately for each configuration, fold, and evaluation set. LR, LSVC, and MLP receive the evaluation inputs transformed with the scaler associated with that fit; tree-based models receive the unstandardized inputs.
 
-  The probability matrix supplies per-defendant means, empirical SDs using denominator $R$, and central 95\% run ranges. Dataset MAPE compares bootstrap probabilities with the configuration's original-model probabilities. CII compares run classifications with the reference class defined for that experiment, using a threshold of 0.5. Top-$K$ Jaccard similarity compares every pair of high-risk sets, with $K$ fixed at the top 10\% and the set size determined by the rule in the metric definition. These calculations preserve the distinction between probability movement, classification disagreement, and ranking overlap.
+Each row in a prediction file corresponds to one evaluated defendant, while each column records probabilities from one fitted run. The row order stays the same across runs so the scores can be compared for the same person. Bootstrap columns are labeled \texttt{Bootstrap\_1}, \texttt{Bootstrap\_2}, and so on; seed-based columns use \texttt{Random\_Seed\_1}, \texttt{Random\_Seed\_2}, and so on. In the dataset experiment, original-fold reference probabilities are generated for the same observations and saved separately. Saving these files allows probability-based metrics and plots to be recalculated without retraining the models.
+\end{enumerate}
 
-  Per-run MAE and Brier score compare probability predictions with observed outcomes, while ROC-AUC evaluates their discrimination. MAE is summarized by the mean, median, and central 95\% empirical range of its run-level values. Brier score, ROC-AUC, and the supplementary classification measures retain per-run results and fold-specific means and sample SDs. The 0.5 threshold is applied only to measures that require binary classifications. Fairness is evaluated through race-specific FPRs and the maximum-minus-minimum FPR gap for each run; groups without observed non-recidivists have undefined FPRs.
+\item \textbf{Evaluation and Analysis:}
+The post-metrics module, \texttt{post\_metrics.py}, reads the saved prediction files and produces numerical summaries and plots for each configuration, fold, and evaluation set. The matching labels supply the observed outcomes for performance and fairness calculations, while defendant identifiers link the instability results to individual cases.
 
-  Numerical summaries retain the aggregation unit specified for each measure. Defendant-level SDs are summarized across defendants, performance and group-error measures are summarized across runs, and Jaccard scores are summarized across run pairs. Validation and test results remain separate, and the post-metrics implementation retains fold-specific summaries rather than treating repeated evaluations of the same test cases as independent samples.
+Numerical summaries retain the aggregation unit specified for each measure. Defendant-level SDs are summarized across defendants, performance and group-error measures are summarized across runs, and Jaccard scores are summarized across run pairs. Validation and test results remain separate, and the post-metrics implementation retains fold-specific summaries rather than treating repeated evaluations of the same test cases as independent samples.
 
-  The numerical outputs generate the visualizations described alongside each metric. Mean predicted probability-SD plots are produced for both instability experiments to locate prediction spread along the average risk range. The dataset experiment additionally produces MAPE instability plots and original-versus-bootstrap scatter plots. CII plots and mean ROC curves are generated separately for each configuration, fold, and evaluation set; SD and MAE boxplots summarize their corresponding distributions.
+The numerical outputs generate the visualizations described alongside each metric. Mean predicted probability-SD plots are produced for both instability experiments to locate prediction spread along the average risk range. The dataset experiment additionally produces MAPE instability plots and original-versus-bootstrap scatter plots. CII plots and mean ROC curves are generated separately for each configuration, fold, and evaluation set; SD and MAE boxplots summarize their corresponding distributions.
 
-  Calibration is assessed by pooling the defendant--run probability and outcome pairs within each configuration and fold into ten uniform probability bins. Each curve compares the mean probability in a bin with its observed event frequency. The MSE in its legend equals the mean run-level Brier score for those pooled observations. This curve summarizes pooled calibration; variation across separate fitted-model calibration curves is not calculated by this implementation.
+The first validation defendant in each fold and the first defendant in the fixed test partition are selected before examining their results. The selected validation case remains the same across runs and configurations within that fold; the same test case is examined across every fold. These deterministic selections support comparisons of the same cases across repeated fits.
 
-  \item \textbf{Selected-Case Reliability and SHAP Contributions:}
-  The first validation defendant in each fold and the first defendant in the fixed test partition are selected before examining their results. The selected validation case remains the same across runs and configurations within that fold; the same test case is examined across every fold. These deterministic selections support comparisons of the same cases across repeated fits.
+\begin{enumerate}
 
-  MRIP is calculated for each selected case and fitted model using observed labeled neighbors~\cite{zhang2024reliability}. The reference examples are that run's bootstrap training sample for dataset instability and the fixed fold training partition for stochastic instability. A scaler fitted to those reference examples defines standardized Euclidean neighborhoods with radius $\delta=0.5$. The estimate is the fraction of neighboring observations whose probability residual is at most $\epsilon=0.15$; an empty neighborhood produces an undefined value. Each run's model receives reference inputs in the feature space used during its training. The saved outputs retain run-level MRIP values and their mean over defined runs within each fold. They provide in-sample local error diagnostics for the selected cases.
+\item \textbf{Instability:}
+The probability matrix supplies per-defendant means, empirical SDs using denominator $R$, and central 95\% run ranges. Dataset MAPE compares bootstrap probabilities with the configuration's original-model probabilities. CII compares run classifications with the reference class defined for that experiment, using a threshold of 0.5. Top-$K$ Jaccard similarity compares every pair of high-risk sets, with $K$ fixed at the top 10\% and the set size determined by the rule in the metric definition. These calculations preserve the distinction between probability movement, classification disagreement, and ranking overlap.
 
-  SHAP uses the corresponding training reference sample and the model's own input space for the same selected defendants~\cite{ponce2024practical}. RF and XGBoost use interventional TreeExplainer with a background sample of up to 100 reference rows selected with \texttt{random\_state=42}. LR uses LinearExplainer, while calibrated LSVC uses \texttt{shap.Explainer} with its \texttt{predict\_proba} function and \texttt{seed=42}; the automatic selection gives a PermutationExplainer for these inputs. Both receive the training reference sample, which the default Independent masker subsamples to 100 rows~\cite{shapmasker}. MLP uses KernelExplainer with up to 100 background rows selected with \texttt{random\_state=42}. It requests \texttt{nsamples=100} and uses the default \texttt{l1\_reg} value \texttt{num\_features(10)}. The function does not explicitly fix the Kernel SHAP coalition-sampling seed~\cite{shapkernel}.
+\item \textbf{Performance:}
+Per-run MAE and Brier score compare probability predictions with observed outcomes, while ROC-AUC evaluates their discrimination. MAE is summarized by the mean, median, and central 95\% empirical range of its run-level values. Brier score, ROC-AUC, and the supplementary classification measures retain per-run results and fold-specific means and sample SDs. The 0.5 threshold is applied only to measures that require binary classifications.
 
-  In the dataset experiment, the SHAP reference data change with the bootstrap training sample.
+Calibration is assessed by pooling the defendant--run probability and outcome pairs within each configuration and fold into ten uniform probability bins. Each curve compares the mean probability in a bin with its observed event frequency. The MSE in its legend equals the mean run-level Brier score for those pooled observations. This curve summarizes pooled calibration; variation across separate fitted-model calibration curves is not calculated by this implementation.
 
-  The positive-class contributions are saved by defendant, feature, fold, and run. Post-analysis calculates each feature's signed mean contribution across runs and displays the run-specific contributions for the selected case. LR's explanations are on the model's log-odds scale, while the other explainers describe positive-class probabilities. Contributions are therefore interpreted within each model and output scale. The signed means are examined alongside their spread across fits, since contributions with different signs can cancel in the mean.
+\item \textbf{Fairness:}
+Fairness is evaluated through race-specific FPRs and the maximum-minus-minimum FPR gap for each run; groups without observed non-recidivists have undefined FPRs.
 
-  \item \textbf{Comparison and Interpretation:}
-  The analysis compares dataset and stochastic prediction changes across the five model structures and their configured variants. It first examines score spread, reference-based class disagreement, and high-risk-set overlap, then considers these patterns alongside performance, racial-group error differences, and the selected-case reliability estimates. Within each experiment and evaluation set, fold-specific mean defendant SD, mean CII, and mean Top-10\% Jaccard similarity are compared descriptively with the mean FPR gap across configurations. Race-specific FPRs and their non-recidivist denominators identify which groups produce the largest and smallest rates. Off/on comparisons concern the complete configured procedures, and RF and MLP provide shared benchmarks rather than separate off/on fits.
+\item \textbf{Reliability:}
+MRIP is calculated for each selected case and fitted model using observed labeled neighbors~\cite{zhang2024reliability}. The reference examples are that run's bootstrap training sample for dataset instability and the fixed fold training partition for stochastic instability. A scaler fitted to those reference examples defines standardized Euclidean neighborhoods with radius $\delta=0.5$. The estimate is the fraction of neighboring observations whose probability residual is at most $\epsilon=0.15$; an empty neighborhood produces an undefined value. Each run's model receives reference inputs in the feature space used during its training. The saved outputs retain run-level MRIP values and their mean over defined runs within each fold. They provide in-sample local error diagnostics for the selected cases.
 
-  SHAP contributions and model structure provide context for interpreting the observed prediction patterns. The analysis examines whether similar average predictive performance accompanies different individual predictions, and whether those patterns are consistent with the selected cases' local error diagnostics and feature contributions. MRIP and SHAP are interpreted within their selected-case scope. The synthesis characterizes the observed model behavior under each perturbation design.
+\item \textbf{Feature Contributions:}
+SHAP uses the corresponding training reference sample and the model's own input space for the same selected defendants~\cite{ponce2024practical}. RF and XGBoost use interventional TreeExplainer with a background sample of up to 100 reference rows selected with \texttt{random\_state=42}. LR uses LinearExplainer, while calibrated LSVC uses \texttt{shap.Explainer} with its \texttt{predict\_proba} function and \texttt{seed=42}; the automatic selection gives a PermutationExplainer for these inputs. Both receive the training reference sample, which the default Independent masker subsamples to 100 rows~\cite{shapmasker}. MLP uses KernelExplainer with up to 100 background rows selected with \texttt{random\_state=42}. It requests \texttt{nsamples=100} and uses the default \texttt{l1\_reg} value \texttt{num\_features(10)}. The function does not explicitly fix the Kernel SHAP coalition-sampling seed~\cite{shapkernel}.
+
+In the dataset experiment, the SHAP reference data change with the bootstrap training sample.
+
+The positive-class contributions are saved by defendant, feature, fold, and run. Post-analysis calculates each feature's signed mean contribution across runs and displays the run-specific contributions for the selected case. LR's explanations are on the model's log-odds scale, while the other explainers describe positive-class probabilities. Contributions are therefore interpreted within each model and output scale. The signed means are examined alongside their spread across fits, since contributions with different signs can cancel in the mean.
+\end{enumerate}
+
+\item \textbf{Final Analysis:}
+The analysis compares dataset and stochastic prediction changes across the five model structures and their configured variants. It first examines score spread, reference-based class disagreement, and high-risk-set overlap, then considers these patterns alongside performance, racial-group error differences, and the selected-case reliability estimates. Within each experiment and evaluation set, fold-specific mean defendant SD, mean CII, and mean Top-10\% Jaccard similarity are compared descriptively with the mean FPR gap across configurations. Race-specific FPRs and their non-recidivist denominators identify which groups produce the largest and smallest rates. Off/on comparisons concern the complete configured procedures, and RF and MLP provide shared benchmarks rather than separate off/on fits.
+
+SHAP contributions and model structure provide context for interpreting the observed prediction patterns. The analysis examines whether similar average predictive performance accompanies different individual predictions, and whether those patterns are consistent with the selected cases' local error diagnostics and feature contributions. MRIP and SHAP are interpreted within their selected-case scope. The synthesis characterizes the observed model behavior under each perturbation design.
 \end{enumerate}
 
 The implementation links the prepared data, fitted configurations, and saved predictions to the metric definitions above. Its outputs retain the run and evaluation identifiers needed to trace descriptive comparisons to the underlying fits. Results are interpreted within the stated perturbations, thresholds, reference samples, and selected-case limits.
