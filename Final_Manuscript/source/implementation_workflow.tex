@@ -29,7 +29,7 @@
     \end{minipage}}\par\vspace{1.5mm}}
 
 \begin{tikzpicture}[
-  font=\fontsize{8.5}{10}\selectfont,
+  font=\scriptsize,
   stage/.style={draw=workflowBorder, line width=0.7pt,
     inner sep=4pt, outer sep=0pt, align=left},
   flow/.style={-{Stealth[length=2mm,width=1.4mm]},
@@ -71,7 +71,7 @@
     \workflowitem{Training observations and fold preprocessing stay fixed.}
     \workflowheading{Prediction generation}
     \workflowitem{Save validation and fixed-test probabilities per run.}
-    \workflowitem{Save original, unsampled reference predictions separately.}
+    \workflowitem{Save original, unsampled reference predictions separately (dataset only).}
   };
 
   % Evaluation retains the reference image's nested metric groups.
@@ -81,15 +81,15 @@
     \workflowmetricbox{workflowInstability}{INSTABILITY}{%
       \workflowitem{Per-Defendant Prediction Variability}
       \workflowitem{Classification Instability Index (CII)}
-      \workflowitem{Top-K Jaccard (K=10)}
-      \workflowitem{Mean Absolute Prediction Error (MAPE)}
-      \workflowitem{Display instability metrics through appropriate visualization methods.}
+      \workflowitem{Top-$K$ Jaccard (top 10\%)}
+      \workflowitem{Mean Absolute Prediction Error (MAPE; dataset only)}
+      \workflowitem{Display instability metrics through appropriate visualization methods.}}
     \workflowmetricbox{workflowPerformance}{PERFORMANCE}{%
       \workflowitem{ROC-AUC}
       \workflowitem{Brier score}
       \workflowitem{Per-Run Mean Absolute Error (MAE)}
       \workflowitem{Accuracy, F1, precision, TPR, and FPR.}
-      \workflowitem{Display performance metrics through appropriate visualization methods.}
+      \workflowitem{Display performance metrics through appropriate visualization methods.}}
     \workflowmetricbox{workflowFairness}{FAIRNESS}{%
       \workflowitem{Racial Demographic False-Positive Rates}
       \workflowitem{Interpret rates with group non-recidivist counts.}}
