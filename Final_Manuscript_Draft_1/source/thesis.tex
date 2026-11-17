@@ -1,0 +1,206 @@
+% ------------------------------------------------------------------------
+% UG Thesis of Nikka Angela Naputo
+% Date Defended: N/A
+% ------------------------------------------------------------------------
+\hbadness=100000
+\documentclass[letterpaper,12pt]{report}
+\usepackage[centertags]{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{newlfont}
+\usepackage{epsfig}
+\usepackage{UPCSTHESIS} %This loads the UP Computer Science Thesis Package
+\usepackage{UPCSINC1}
+\usepackage[active]{LTX}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{tabto}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{multicol}
+\graphicspath{{../../}}
+\usepackage{url}
+\usepackage{lscape}
+
+\usepackage{fancyhdr}
+
+% Keep UPCSTHESIS single-spaced floats while supplying the color box wrapper
+% expected by current LaTeX's \\@endfloatbox.
+\makeatletter
+\def\@xfloat#1[#2]{\ifhmode \@bsphack\@floatpenalty -\@Mii\else
+   \@floatpenalty-\@Miii\fi\def\@captype{#1}\ifinner
+      \@parmoderr\@floatpenalty\z@
+    \else\@next\@currbox\@freelist{\@tempcnta\csname ftype@#1\endcsname
+       \multiply\@tempcnta\@xxxii\advance\@tempcnta\sixt@@n
+       \@tfor \@tempa :=#2\do
+                {\if\@tempa h\advance\@tempcnta \@ne\fi
+                 \if\@tempa t\advance\@tempcnta \tw@\fi
+                 \if\@tempa b\advance\@tempcnta 4\relax\fi
+                 \if\@tempa p\advance\@tempcnta 8\relax\fi
+         }\global\count\@currbox\@tempcnta}\@fltovf\fi
+    \global\setbox\@currbox\color@vbox\vbox\bgroup
+    \def\baselinestretch{1}\@normalsize
+    \boxmaxdepth\z@
+    \hsize\columnwidth \@parboxrestore}
+\makeatother
+
+\fancyhf{} % clear all header and footer fields
+\fancyhead[R]{\thepage}
+
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Redefining plain style which is automatically applied to chapters (including Bibliography)
+
+\fancypagestyle{plain}{%
+\fancyhf{} % clear all header and footer fields
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}}
+
+\pagestyle{fancy} 
+
+%% Define a new 'leo' style for the package that will use a smaller font.
+\makeatletter
+\def\url@leostyle{%
+  \@ifundefined{selectfont}{\def\UrlFont{\sf}}{\def\UrlFont{\small\ttfamily}}}
+\makeatother
+%% Now actually use the newly defined style.
+\urlstyle{leo}
+
+\usepackage{hyperref}
+
+\hfuzz2pt
+\newlength{\defbaselineskip}
+\setlength{\defbaselineskip}{\baselineskip}
+\newcommand{\setlinespacing}[1]%
+           {\setlength{\baselineskip}{#1 \defbaselineskip}}
+\newcommand{\doublespacing}{\setlength{\baselineskip}%
+                           {2.0 \defbaselineskip}}
+\newcommand{\singlespacing}{\setlength{\baselineskip}{\defbaselineskip}}
+% MATH -------------------------------------------------------------------
+\newcommand{\A}{{\cal A}}
+\newcommand{\h}{{\cal H}}
+\newcommand{\s}{{\cal S}}
+\newcommand{\W}{{\cal W}}
+\newcommand{\BH}{\mathbf B(\cal H)}
+\newcommand{\KH}{\cal  K(\cal H)}
+\newcommand{\Real}{\mathbb R}
+\newcommand{\Complex}{\mathbb C}
+\newcommand{\Field}{\mathbb F}
+\newcommand{\RPlus}{[0,\infty)}
+\newcommand{\norm}[1]{\left\Vert#1\right\Vert}
+\newcommand{\essnorm}[1]{\norm{#1}_{\text{\rm\normalshape ess}}}
+\newcommand{\abs}[1]{\left\vert#1\right\vert}
+\newcommand{\set}[1]{\left\{#1\right\}}
+\newcommand{\seq}[1]{\left<#1\right>}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\To}{\longrightarrow}
+\newcommand{\RE}{\operatorname{Re}}
+\newcommand{\IM}{\operatorname{Im}}
+\newcommand{\Poly}{{\cal{P}}(E)}
+\newcommand{\EssD}{{\cal{D}}}
+% THEOREMS ---------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{cor}[thm]{Corollary}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\theoremstyle{definition}
+\newtheorem{defn}{Definition}[section]
+\theoremstyle{remark}
+\newtheorem{rem}{Remark}[section]
+\numberwithin{equation}{section}
+\renewcommand{\theequation}{\thesection.\arabic{equation}}
+\setlength{\tclineskip}{1.05\baselineskip}
+%\setcounter{tocdepth}{2}
+
+\begin{document}
+
+%\nobib  			%toggles bibliography control
+%\draft				%toggles draft printing
+%\nofront			%toggles nofront printing
+
+\permissionfalse
+
+%\nolistoftables	%toggles table control
+%\nolistoffigures	toggles figures
+
+% ------------------------------------------------------------------------
+
+\title{An Empirical Analysis of Instability in Classification Models for Recidivism Risk Prediction}
+
+\bs
+\author{Nikka Angela E. Naputo}
+\degreeinitial{B.S.C.S.}
+\major{Computer Science}
+\adviser{Asst. Prof.\ Ryan Rey M. Daga}
+\firstreader{Prof.\ Allan Fritzgerald N. Amistoso}
+\secondreader{Prof.\ Samson Jr.\ D. Rollo}
+\dean{Prof.\ Rolly G. Fuentes}
+\submityear{November 2026}
+\studentid{202212944}
+
+% ------------------------------------------------------------------------
+{
+%\WinEdt{?0000} % Don't bother with over/under-full boxes
+%\beforepreface
+%\WinEdt{?1111} % Process All Errors from Here on
+\forgeterr{?0000} % Don't bother with over/under-full boxes
+\beforepreface
+\forgeterr{?1111} % Process All Errors from Here on
+}
+
+{
+\typeout{Acknowledgements}
+\include{acknowl}
+}
+% ------------------------------------------------------------------------
+{
+\typeout{Abstract}
+\include{abstract}
+}
+\tableofcontentspage
+% ------------------------------------------------------------------------
+%\setcounter{page}{1}
+%\tableofcontents
+% ------------------------------------------------------------------------
+
+% ------------------------------------------------------------------------
+\afterpreface
+\def\baselinestretch{1}
+\setlinespacing{1.66}
+% ------------------------------------------------------------------------
+{
+%\typeout{Introduction}
+%\include{introd}
+}
+% ------------------------------------------------------------------------
+\setlinespacing{1.66}
+% ------------------------------------------------------------------------
+
+\include{chapter1} %introduction
+\include{chapter2} %RRL
+\include{chapter3} %methodology
+\include{chapter4} %results and discussion
+\include{chapter5} %conclusions and recommendations
+%\include{appendix}
+
+% ------------------------------------------------------------------------
+\INPUT{biblio.bib} 
+
+\setlinespacing{1.44}
+%\bibliographystyle{amsplain}
+\bibliographystyle{plain}
+\bibliography{biblio}
+\end{document}
+% ------------------------------------------------------------------------

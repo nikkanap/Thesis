@@ -1,0 +1,281 @@
+\chapter{Introduction}\label{chap:intro}
+\begingroup\setlength{\emergencystretch}{3em}
+Recidivism refers to a return to criminal behavior following an earlier offense, often after a conviction or intervention~\cite{nijrecidivism}. Risk assessment measures the likelihood of reoffending and helps identify risk factors that can be addressed through supervision and intervention to reduce it~\cite{bonta2007risk,duwe2017out}. RRA tools are used in pretrial, sentencing, and correctional settings~\cite{bonta2007risk,corbett2017algorithmic}. Risk assessment has gradually shifted from subjective professional judgment toward actuarial methods that use recorded risk factors to estimate reoffending risk~\cite{bonta2007risk}. To improve risk assessment, researchers have explored machine learning (ML) approaches, such as integrating them into statistical instruments such as COMPAS and MnSTARR~\cite{northpointe2015practitioner,duwe2014development}, and exploring other models including logistic regression, random forests, boosting, support vector machines, and neural networks~\cite{duwe2017out,travaini2022machine,badillo2020introduction}.
+
+The use of ML models in criminal justice warrants attention to its implications for decisions on the individual-level. Court proceedings involving Eric Loomis and Jordan Samsa considered COMPAS assessments during their sentencings~\cite{loomis2016,samsa2014}. This demonstrates the use of RRA outputs in judicial decision-making, which raises concerns about what the scores can reliably show, and how they should be interpreted~\cite{liu2019beyond}. Public scrutiny of COMPAS also raised concerns about racial disparities in classification errors: ProPublica reported racial differences in false-positive and false-negative classifications, while Northpointe and other researchers disputed the interpretation and emphasized other measures such as predictive parity and AUC, suggesting that COMPAS predicted recidivism similarly well across racial groups.~\cite{propublica2016analysis,dieterich2016compas,corbett2017algorithmic,flores2016false}. The disagreement suggests that different fairness definitions can lead to contrasting interpretations of bias.
+
+In addition to performance and fairness, it is also important to assess whether an individual's predicted risk remains consistent when the training sample or learning procedure changes. Predictive inconsistency refers to the variability in an offender's risk scores due to different, equally justifiable technical choices that were made during model development~\cite{greene2022forks}. This variability is closely related to model instability, the formal term used in ML literature referring to multiple models with the same structure producing different predictions for the same individual. Model instability can arise from small perturbations in the training data or randomness in the learning process, which this study distinguishes as dataset instability and stochastic instability, respectively~\cite{riley2023stability,lopez2022instability}. These changes can alter an individual's predicted risk, and thus can make individual risk estimates less dependable, reinforcing the need to assess model reliability beyond prediction performance~\cite{riley2023stability,zhang2024reliability}. This is especially critical in risk-sensitive situations  as risk predictions can have substantial consequences for an individual's legal status and personal freedom~\cite{van2022predicting,liu2019beyond}. 
+
+Though prior studies on RRP using ML have examined performance and fairness, comparatively little attention has been given to model instability as existing research have only either studied the stability of traditional actuarial assessment tools~\cite{helmus2015stability} or described the development choices behind predictive inconsistency~\cite{greene2022forks}. Moreover, as healthcare studies have examined how changes in training data and random seeds affect individual risk predictions~\cite{riley2023stability,lopez2022instability}, similar work in RRP remains limited. This study addresses these gaps by evaluating dataset and stochastic instability across five binary classification models alongside predictive performance, fairness, reliability, and feature contributions.
+\newpage
+
+% ----1.1 BACKGROUND OF THE STUDY
+\section{Background of the Study}
+\subsection{Recidivism Risk Assessment}
+\tabto{2em} Recidivism is the recurrence of criminal behavior by a person who has previously offended, including after a conviction or rehabilitative interventions. Researchers measure recidivism through outcomes such as rearrest, reconviction, or return to incarceration within a specified time period; these outcomes capture different events in the justice system~\cite{nijrecidivism}. Risk assessment tools use statistical or algorithmic models to estimate the likelihood of a selected outcome~\cite{ozkan2017predicting}. Their role is to inform decisions about supervision, services, placement, or detention, “while the final decisions remain with the professionals handling the case~\cite{bonta2007risk,corbett2017algorithmic}. Over time, risk assessment moved from professional judgment toward tools built from data, then expanded to include changing needs and case planning. Researchers commonly describe this development through four generations of tools:
+
+\begin{enumerate}
+ \item \textbf{First Generation (before the 1950s):} Offender risk assessment relied mainly on subjective, unstructured professional judgment by correctional staff and clinicians~\cite{duwe2017out,bonta2007risk,ozkan2017predicting}.
+ \item \textbf{Second Generation (emerging in the 1970s):} Actuarial methods for predicting recidivism existed as early as the late 1920s, but the shift from clinical judgment to second-generation instruments occurred in the 1970s. These statistically developed tools relied mostly on static factors, particularly criminal history~\cite{duwe2017out,bonta2007risk}.
+ \item \textbf{Third Generation:} These instruments retained static factors while adding dynamic risk factors, or criminogenic needs, that can change over time and can be targeted through intervention. Examples include current employment, substance use, and relationships with criminal peers~\cite{duwe2017out,bonta2007risk}.
+ \item \textbf{Fourth Generation:} These instruments extend assessment into case management by integrating risk and needs assessment with intervention and monitoring. They may be administered repeatedly from intake through case closure and are designed to better incorporate protective factors into assessment and planning~\cite{duwe2017out,bonta2007risk}.
+\end{enumerate}
+
+As these instruments developed, researchers also began to explore different ways to estimate risk, including the use of machine learning~\cite{duwe2017out}.
+
+\subsection{Machine Learning}
+Machine learning (ML) is a branch of artificial intelligence concerned with methods that learn patterns and relationships from data to make predictions or identify structure. During training, a learning algorithm uses data to fit a model whose learned parameters or structure determine its outputs~\cite{badillo2020introduction}. Two common approaches are supervised and unsupervised learning~\cite{duwe2017out}.
+
+Supervised learning models learn a relationship between input features and known target outcomes from labeled training data. A training procedure usually adjusts the model's parameters or its structure to reduce a specified prediction loss, which measures the difference between its predictions and the recorded outcomes. The fitted model then uses the learned relationship to predict outcomes for new, untrained observations; classification models predict discrete categories, while regression models predict numerical values~\cite{badillo2020introduction}. In recidivism research, offender records are used to estimate an offender's defined outcome, such as rearrest within a specified period~\cite{duwe2017out}. Within the risk-need-responsivity model, risk estimates can help guide service decisions, while interventions are directed toward criminogenic needs~\cite{bonta2007risk}. The quality of this guidance depends on the outcome, data, and model choices behind the offender's estimate.
+
+Unsupervised models learn structure from input data without using known outcomes to guide training~\cite{duwe2017out}. Their objectives describe relationships within the data: clustering groups observations with similar features, while dimensionality reduction represents observations using fewer variables that retain selected aspects of the original structure~\cite{badillo2020introduction}. Some studies combine both approaches. Cavus et al., for example, combine neural-network recidivism prediction with k-means clustering to explore similar offender profiles~\cite{cavus2025transparent}. These components illustrate supervised prediction and unsupervised exploration within the same study.
+
+This study focuses exclusively on supervised binary classification: all five models, including the Multilayer Perceptron (MLP), learn from feature records paired with known recidivism outcomes.
+
+\subsection{Machine Learning for Recidivism Risk Prediction}
+Since the 1990s, machine-learning methods have been explored for recidivism risk prediction (RRP)~\cite{duwe2017out}. COMPAS~\cite{northpointe2015practitioner} and MnSTARR~\cite{duwe2014development} are actuarial risk-assessment instruments that use prediction models.
+
+COMPAS was first developed in 1998 and includes models for general and violent recidivism risk~\cite{northpointe2015practitioner}. Its modules are used in pretrial and correctional settings to inform decisions about placement, supervision, and case management~\cite{northpointe2015practitioner}. COMPAS has also been used in actual sentencings. In Eric Loomis' 2013 sentencing, his PSI included COMPAS scores that placed him in the high-risk range; the Wisconsin Supreme Court later noted that COMPAS was not developed for sentencing and required safeguards when courts consider it~\cite{loomis2016}. In State v. Samsa, the sentencing court discussed the COMPAS criminogenic-needs section but rejected the instrument`s low-risk finding and the probation recommendation~\cite{samsa2014}.
+
+MnSTARR was developed by Duwe in 2014 using multiple logistic regression to predict several types of recidivism among Minnesota prisoners; its formula shows which predictors are included and how each contributes to the predicted risk~\cite{duwe2014development}.
+
+Separately from these assessment instruments, researchers have evaluated machine-learning methods for RRP, including logistic regression, random forests, boosting methods, neural networks, and support vector machines~\cite{duwe2017out,ozkan2017predicting,travaini2022machine}.
+
+% ✅ Model Descriptions, Definitions, and Formulas
+The five classifiers examined in this study are described below, using the following notation:
+\begin{itemize}
+ \item $i$ indexes an individual observation, and $n$ is the number of training observations.
+ \item $j$ indexes an input feature, and $p$ is the number of features.
+ \item $\mathbf{x}_i=(x_{i1},\ldots,x_{ip})$ is the feature vector for individual $i$; $x_{ij}$ is that individual's value of feature $j$.
+ \item $Y_i$ is the outcome variable, and $y_i$ is its observed value. The labels $1$ and $0$ indicate recidivism and no recidivism, respectively, except where the SVM uses the equivalent encoding $\{-1,+1\}$.
+ \item A hat denotes a model estimate: $\hat{p}_i$ is the estimated probability of recidivism, and $\hat{y}_i$ is the predicted class.
+ \item $P(Y_i=1\mid\mathbf{x}_i)$ expresses the probability of recidivism given the recorded features.
+ \item $\sum$ denotes a sum over the indicated index, $\log$ is the natural logarithm, and $\exp(z)=e^z$ is the exponential function, with $e\approx2.71828$.
+\end{itemize}
+
+\begin{enumerate}
+ \item \textbf{Logistic Regression} \\
+  Logistic Regression (LR) is a statistical classification model that estimates the probability of an outcome from a linear combination of input features. It is widely used as a baseline in RRP because its coefficients offer a relatively direct way to interpret how features relate to the outcome~\cite{travaini2022machine}. Logistic regression was also used in developing the Minnesota Screening Tool Assessing Recidivism Risk (MnSTARR)~\cite{duwe2014development}.
+
+  For a binary outcome, the model represents the log-odds of the positive outcome as a linear function of the features:
+  \[
+  \log\!\left(\frac{P(Y_i=1\mid\mathbf{x}_i)}{1-P(Y_i=1\mid\mathbf{x}_i)}\right)
+  = b_0+\sum_{j=1}^{p}b_jx_{ij}.
+  \]
+  Applying the inverse logit, or sigmoid, function gives the positive-class probability:
+  \[
+  \hat{p}_i=P(Y_i=1\mid\mathbf{x}_i)
+  =\frac{1}{1+\exp\!\left[-\left(b_0+\sum_{j=1}^{p}b_jx_{ij}\right)\right]}.
+  \]
+  The variables and terms are defined as follows:
+  \begin{itemize}
+   \item $\mathbf{x}_i$ is the feature vector for instance $i$, and $x_{ij}$ is that individual's value of feature $j$.
+   \item $b_j$ is the learned coefficient for feature $j$.
+   \item $b_0$ is the intercept, or log-odds when all feature values are zero.
+   \item $\sum_{j=1}^{p}b_jx_{ij}$ combines the weighted contributions of all $p$ features.
+   \item $\hat{p}_i/(1-\hat{p}_i)$ is the odds of recidivism: the probability of recidivism divided by the probability of no recidivism. The log-odds are the natural logarithm of that ratio.
+   \item $e^{b_j}$ is the odds ratio associated with a one-unit increase in feature $j$, holding other features fixed.
+  \end{itemize}
+  A coefficient $b_j$ gives the change in log-odds associated with a one-unit increase in feature $j$, holding other features fixed; equivalently, the odds are multiplied by $e^{b_j}$. Thus, $e^{b_j}$ is the odds ratio used to interpret a coefficient; it is obtained by exponentiating $b_j$ and does not need to appear as an additional term in either formula. The resulting probability can be assigned to a class using a decision threshold.
+
+ \item \textbf{Random Forest}\\
+  Random Forest (RF) is an ensemble of decision trees. It builds trees using bootstrap samples of the training data and considers randomly selected subsets of features when splitting nodes. These sources of randomness make the trees less alike; combining their predictions can reduce the variance of an individual tree~\cite{kovalchuk2023prediction}. Random forests have been applied to RRP and are among the commonly examined models in this literature~\cite{travaini2022machine}.
+
+  For classification, the forest can average the class probabilities estimated by its $B$ trees and select the class with the largest average:
+  \[
+  \hat{P}(Y_i=k\mid\mathbf{x}_i)=\frac{1}{B}\sum_{b=1}^{B}\hat{P}_b(Y_i=k\mid\mathbf{x}_i),
+  \qquad
+  \hat{y}_i=\underset{k\in\{0,1\}}{\arg\max}\;\hat{P}(Y_i=k\mid\mathbf{x}_i).
+  \]
+  The variables and terms are defined as follows:
+  \begin{itemize}
+   \item $B$ is the number of trees, and $b$ indexes a tree.
+   \item $k\in\{0,1\}$ is a candidate class label.
+   \item $\hat{P}_b(Y_i=k\mid\mathbf{x}_i)$ is the probability assigned to class $k$ by tree $b$.
+   \item $\hat{P}(Y_i=k\mid\mathbf{x}_i)$ is the average of those probabilities across the forest.
+   \item $\arg\max$ returns the class $k$ with the largest average probability, giving the predicted label $\hat{y}_i$.
+  \end{itemize}
+  This probability-averaging description distinguishes the forest's prediction from majority voting over hard class labels.
+
+ \item \textbf{XGBoost}\\
+  XGBoost is a gradient-boosted decision tree method. It builds an additive ensemble sequentially: each new tree is chosen to improve the objective given the predictions of the trees already added. This is often described informally as correcting previous errors; more generally, the improvement is guided by gradient information from the chosen loss function. XGBoost has been studied for recidivism prediction, including work using it to forecast recidivism and as part of a winning solution to the National Institute of Justice forecasting challenge~\cite{won2019recidivism,rajendran2021predicting,han2022xgboost}.
+
+  For binary classification, the trees produce an additive raw score, which is transformed into a probability by the sigmoid function:
+  \[
+  F(\mathbf{x}_i)=b_0+\sum_{t=1}^{T}f_t(\mathbf{x}_i),
+  \qquad
+  \hat{p}_i=P(Y_i=1\mid\mathbf{x}_i)=\frac{1}{1+e^{-F(\mathbf{x}_i)}}.
+  \]
+  The variables and terms are defined as follows:
+  \begin{itemize}
+   \item $t$ indexes a boosting step, and $T$ is the number of trees.
+   \item $f_t(\mathbf{x}_i)$ is the score produced by tree $t$ for individual $i$.
+   \item $b_0$ is an initial score.
+   \item $F(\mathbf{x}_i)$ is the combined raw score before conversion to the probability $\hat{p}_i$.
+  \end{itemize}
+  The training objective combines prediction loss with a penalty on tree complexity:
+  \[
+  \mathcal{L}=\sum_{i=1}^{n}\ell(y_i,\hat{p}_i)+\sum_{t=1}^{T}\Omega(f_t),
+  \]
+  The objective uses the following terms:
+  \begin{itemize}
+   \item $\mathcal{L}$ is the total training objective.
+   \item $\ell$ is the binary logistic loss, $\ell(y_i,\hat{p}_i)=-y_i\log\hat{p}_i-(1-y_i)\log(1-\hat{p}_i)$.
+   \item $\Omega(f_t)$ is the complexity penalty for tree $t$.
+  \end{itemize}
+  The first sum adds prediction losses over the $n$ training observations, and the second adds complexity penalties over the $T$ trees. A common tree penalty is
+  \[
+  \Omega(f_t)=\gamma J_t+\frac{\lambda}{2}\sum_{j=1}^{J_t}w_{tj}^{2},
+  \]
+  The penalty terms are defined as follows:
+  \begin{itemize}
+   \item $J_t$ is the number of leaves in tree $t$, and $j$ indexes a leaf in this expression.
+   \item $w_{tj}$ is the score assigned to leaf $j$ in tree $t$.
+   \item $\gamma$ is a nonnegative parameter controlling the penalty for adding leaves.
+   \item $\lambda$ is a nonnegative parameter controlling the penalty on squared leaf scores.
+  \end{itemize}
+  Each new tree is added to reduce prediction error while limiting the model's complexity, so the final score is an additive sum of tree outputs rather than a vote among trees.
+
+ \item \textbf{Linear Support Vector Machines (SVMs)}\\
+  Support Vector Machines (SVMs) are classification models that seek a decision boundary with a large margin between classes. SVMs have been examined in RRP alongside other supervised learning methods~\cite{duwe2017out,tolan2019machine,ozkan2017predicting}. A linear SVM uses a linear boundary in the feature space; nonlinear SVMs can represent more complex boundaries through other formulations~\cite{tollenaar2013method,duwe2017out,dressel2018accuracy}. Only linear SVMs are expounded here.
+
+  With labels encoded as $y_i\in\{-1,+1\}$, the linear SVM decision function and predicted class are
+  \[
+  f(\mathbf{x}_i)=\mathbf{w}^{\mathsf T}\mathbf{x}_i+b,
+  \qquad
+  \hat{y}_i=\operatorname{sign}\!\left(f(\mathbf{x}_i)\right),
+  \]
+  The variables and terms are defined as follows:
+  \begin{itemize}
+   \item $\mathbf{w}$ is the learned vector of feature weights that determines the boundary's orientation.
+   \item $b$ is the boundary's offset.
+   \item $\mathsf{T}$ denotes transpose, so $\mathbf{w}^{\mathsf T}\mathbf{x}_i$ is the sum of the feature values multiplied by their weights.
+   \item $f(\mathbf{x}_i)$ is the signed decision score.
+   \item $\operatorname{sign}$ assigns $+1$ to a positive score and $-1$ to a negative score.
+  \end{itemize}
+  A common soft-margin formulation with hinge loss is
+  \[
+  \min_{\mathbf{w},b,\boldsymbol{\xi}}\quad
+  \frac{1}{2}\|\mathbf{w}\|_2^2+C\sum_{i=1}^{n}\xi_i
+  \quad\text{subject to}\quad
+  y_i(\mathbf{w}^{\mathsf T}\mathbf{x}_i+b)\geq 1-\xi_i,\quad \xi_i\geq0.
+  \]
+  The optimization terms are defined as follows:
+  \begin{itemize}
+   \item $\xi_i$ is a nonnegative slack variable that allows observation $i$ to fall within the margin or be misclassified.
+   \item $\boldsymbol{\xi}=(\xi_1,\ldots,\xi_n)$ collects the slack values for all $n$ training observations.
+   \item $C>0$ sets the penalty weight for slack values and controls the trade-off between a wide margin and violations.
+   \item $\|\mathbf{w}\|_2^2$ is the sum of squared feature weights.
+   \item $\min$ indicates that training chooses $\mathbf{w}$, $b$, and $\boldsymbol{\xi}$ to make the objective as small as possible while satisfying the stated constraints for every training observation.
+  \end{itemize}
+  The implemented LinearSVC uses squared hinge loss, with a squared slack penalty $C\sum_i\xi_i^2$, rather than the linear slack penalty shown above~\cite{sklearnlinearsvc}. Its signed decision scores are converted to probabilities through five-fold sigmoid calibration (see Chapter 3).
+
+ \item \textbf{Multilayer Perceptron (MLP)}\\
+  A Multilayer Perceptron (MLP) is a feedforward neural network in which each layer transforms the outputs of the previous layer. Its learned weights and nonlinear activation functions allow it to represent nonlinear relationships among input features. Neural networks, including MLPs, have been evaluated in RRP alongside other supervised learning methods~\cite{duwe2017out,travaini2022machine}.
+
+  The transformation at hidden layer $\ell$ is
+  \[
+  \mathbf{h}_i^{(0)}=\mathbf{x}_i,
+  \qquad
+  \mathbf{h}_i^{(\ell)}=\phi^{(\ell)}\!\left(W^{(\ell)}\mathbf{h}_i^{(\ell-1)}+\mathbf{b}^{(\ell)}\right),
+  \quad \ell=1,\ldots,L,
+  \]
+  The variables and terms are defined as follows:
+  \begin{itemize}
+   \item $\mathbf{x}_i$ is the input vector for individual $i$.
+   \item $L$ is the number of hidden layers, and $\ell$ indexes a hidden layer.
+   \item $\mathbf{h}_i^{(\ell)}$ contains layer $\ell$'s outputs for individual $i$, with $\mathbf{h}_i^{(0)}$ equal to the original input.
+   \item $W^{(\ell)}$ is the matrix of learned connection weights from the preceding layer.
+   \item $\mathbf{b}^{(\ell)}$ contains the layer's bias terms.
+   \item $\phi^{(\ell)}$ is the layer's activation function.
+  \end{itemize}
+  For binary classification, the output layer maps the final hidden representation to a probability:
+  \[
+  \hat{p}_i=P(Y_i=1\mid\mathbf{x}_i)
+  =\sigma\!\left(\mathbf{w}_{o}^{\mathsf T}\mathbf{h}_i^{(L)}+b_o\right),
+  \qquad \sigma(z)=\frac{1}{1+e^{-z}}.
+  \]
+  The output-layer terms are defined as follows:
+  \begin{itemize}
+   \item $\mathbf{h}_i^{(L)}$ is the output of the final hidden layer.
+   \item $\mathbf{w}_o$ contains the weights connecting the final hidden layer to the output unit.
+   \item $b_o$ is the output bias; the subscript $o$ identifies the output layer.
+   \item $z=\mathbf{w}_{o}^{\mathsf T}\mathbf{h}_i^{(L)}+b_o$ is the output unit's raw score.
+   \item $\sigma$ is the sigmoid function, which converts $z$ into a probability between 0 and 1.
+   \item $\mathsf{T}$ denotes transpose, as in the SVM formula.
+  \end{itemize}
+
+  The model's weights and biases are learned by minimizing a prediction loss, often binary cross-entropy, which measures errors in the predicted probabilities, using gradients computed through backpropagation. A decision threshold can then convert the predicted probability into a class label. Compared with LR's single linear predictor, hidden layers with nonlinear activations can represent more complex feature relationships, though their learned parameters are less directly interpretable.
+\end{enumerate}
+
+% ✅ Concerns in ML used in RRP
+\subsection{Concerns in Machine Learning-Based Risk Assessment}
+The use of predictive models in risk assessment also raises fairness concerns, as illustrated by the COMPAS debate. ProPublica reported that Black defendants who did not recidivate were more often classified as high risk, while White defendants who recidivated were more often classified as low risk~\cite{propublica2016analysis}. Northpointe and other researchers challenged the report's interpretation and emphasized other measures, including predictive parity and AUC, to argue that COMPAS showed similar predictive performance across racial groups.~\cite{dieterich2016compas,corbett2017algorithmic,flores2016false}. The different conclusions show why fairness claims need to state which errors and criteria they examine. Fairness rules can also use different thresholds for different groups, changing the decisions made for people with the same score~\cite{corbett2017algorithmic}.
+
+Most recidivism studies focus on predictive performance~\cite{duwe2017out,travaini2022machine,tollenaar2013method} or fairness~\cite{tolan2019machine,dressel2018accuracy}. These evaluations provide limited information about whether an individual's score remains consistent across alternative model-development choices. Addressing this additional concern, Greene et al.\ examine whether different, defensible technical choices during model development can give the same person different risk scores. They describe this concern as predictive inconsistency~\cite{greene2022forks}. Within this broader concern, model instability focuses on changes in predictions that occur with the same model structure when the data sample or stochastic training process changes.
+
+\subsection{Instability in Machine Learning}
+Instability in ML refers to the sensitivity of a model's predictions to small perturbations in its training data~\cite{sun2015stability}. This study considers two sources of instability. Dataset instability refers to changes in predictions when the training data is perturbed, such as drawing different samples from the same population~\cite{riley2023stability}. Stochastic instability arises from randomness in the training process, such as random seed initialization and randomness-induced configurations, and can produce different predictions across repeated runs~\cite{lopez2022instability}.
+
+Instability can make a model's predictions less dependable~\cite{riley2023stability}. This concern motivates examining instability alongside reliability, particularly in risk-sensitive applications where errors in individual predictions may carry high costs~\cite{zhang2024reliability}. In criminal justice, assessing model instability helps determine how sensitive individual risk scores are to changes in the data or training procedure. Greene et al.\ also highlights the need to assess how these choices affect individual predictions as their study similarly show how reasonable choices during model development can influence an individual's risk scores~\cite{greene2022forks}.
+
+\section{Basic Definitions and Notations}\label{sec:BasicDefns}
+In this study, \textit{recidivism risk prediction} (RRP) means estimating a specified future recidivism outcome from a person's recorded features. The study uses supervised binary ML classifiers and refers to their predicted probability of recidivism as the \textit{risk score}. A score is a model estimate, not a statement of certainty about a person's future behavior.
+
+\textit{Model instability} means that predictions from repeated fits of a model change when the study perturbs the training data or changes a stochastic part of training. \textit{Dataset instability} refers to changes across bootstrap samples of a training partition. \textit{Stochastic instability} refers to changes across fits to the same partition when different random seeds are used. \textit{Predictive inconsistency} is the broader concern that different defensible choices in model development can produce different scores for the same person~\cite{greene2022forks}. This study measures two specific sources of that concern; it does not claim that the experiments capture every possible development choice.
+
+The terms \textit{randomness-induced off} and \textit{randomness-induced on} distinguish whether seed-dependent training procedures are enabled for Logistic Regression, LinearSVC, and XGBoost. Changing a random seed may have little or no effect when the selected training settings do not use it. The off configuration retains those models' default randomness-related settings, under which this seed dependence may be inactive, while the on configuration enables a stochastic solver for Logistic Regression, the randomized dual optimization procedure for LinearSVC, and random row and feature sampling for XGBoost. This comparison examines whether enabling these procedures changes the models' sensitivity to training data and random seeds. Random Forest and MLP retain the same settings and existing random training procedures in both configurations. Chapter 3 details the settings used.
+
+\section{Statement of the Problem}
+Evaluating an ML-RRP model requires assessing both its predictive performance and the stability of individual predictions across multiple runs. A model may perform well overall while giving the same person different scores after a change in the training data or learning process. These changes reflect dataset or stochastic instability within the broader concern of predictive inconsistency and can affect scores, classifications, and high-risk rankings~\cite{greene2022forks,riley2023stability,lopez2022instability}. Such instability can make individual estimates less dependable, reinforcing the need to assess prediction reliability when risk scores may affect a person's legal status and freedom~\cite{riley2023stability,zhang2024reliability,van2022predicting,liu2019beyond}.
+
+Prior studies have examined performance and fairness in recidivism models, while empirical work on their instability remains less developed~\cite{duwe2017out,travaini2022machine,greene2022forks}. Research has examined the stability of traditional actuarial tools and the effects of model-development choices~\cite{helmus2015stability,greene2022forks}. Healthcare studies have also assessed prediction changes under resampling and different random seeds~\cite{riley2023stability,lopez2022instability}, but similar evidence for binary ML classifiers trained on recidivism data remains limited.
+
+This leaves practical questions for the five ML classifiers examined here. How much do their scores, classifications, and high-risk rankings change under bootstrap resampling and repeated random seeds? Do those changes differ across model structures and the randomness-induced off and on configurations? How do the observed patterns sit beside predictive performance, group false-positive rates, reliability, and feature contributions? And how do all of these patterns and each model's structure explain their overall model instability?
+
+This study addresses these questions by measuring dataset and stochastic instability, comparing the five models across prediction dimensions, and placing the results alongside performance, fairness, reliability, model structure, and SHAP explanations for selected cases. The goal is to identify which models and configurations show greater instability under each source of variation and interpret those patterns using the combined evidence.
+
+% ✅ General Objective and Specific Objectives
+\section{Objectives of the Study}
+\subsection{General Objective} Evaluate dataset and stochastic instability in classification models for recidivism risk prediction alongside predictive performance, fairness, reliability, and feature contributions.
+\subsection{Specific Objectives}
+\begin{enumerate}
+ \item Assess dataset instability using bootstrap samples within K-fold training partitions.
+ \item Assess stochastic instability by retraining models with different random seeds across K-fold training partitions.
+ \item Compare instability across the selected models and evaluate performance, fairness, reliability, and feature contributions using validation and test predictions.
+ \item Synthesize dataset and stochastic instability, performance, fairness, reliability, model structure, and SHAP findings to explain patterns of model instability.
+\end{enumerate}
+
+\section{Significance of the Study}
+Research on recidivism risk prediction has extensively examined performance and fairness, but these evaluations provide limited evidence about whether an individual's prediction remains consistent after changes in training data or training procedures~\cite{duwe2017out,travaini2022machine,greene2022forks}. A model may retain similar average performance while assigning different scores or classifications to the same person. This study addresses that evaluation gap by contributing an empirical analysis of model instability across five binary classification models trained on the processed COMPAS dataset.
+
+The comparison examines dataset and stochastic instability separately, allowing changes associated with resampled training data to be distinguished from changes with repeated random seeds under their respective configurations (see Chapter 3). By examining five model structures under both instability types, with \emph{randomness-induced off and on} configurations, it also investigates whether apparent insensitivity to random seeds depends on the training procedures enabled for a model. 
+
+The study also contributes to the application of ML stability methods within recidivism research. It adapts methods from clinical prediction research to examine how recidivism predictions and risk rankings change across bootstrap samples and repeated training runs, using the same experimental setup for all models~\cite{riley2023stability,lopez2022instability}. This provides an empirical account of two sources of predictive inconsistency within the broader development choices discussed by Greene et al.~\cite{greene2022forks}. The resulting comparisons add evidence about how the source of instability, model structure, and enabled randomness configurations relate to prediction behavior in ML-based RRP.\@
+
+Finally, these results will help researchers and practitioners examine changes in individual predictions across training runs alongside overall performance, group errors, local reliability, and feature contributions. This combined evaluation will help researchers distinguish consistency across repeated fits on different measurement areas. The study provides evidence of model instability in the tested data and settings, helping researchers assess risk scores used to guide supervision, support programs, and other criminal justice decisions.
+
+\section{Theoretical and Conceptual Framework}
+The study brings together three ideas. First, stability research provides ways to measure how predictions move under changes to training data or training procedures~\cite{sun2015stability,riley2023stability,lopez2022instability}. Second, recidivism research shows why model outputs must be considered alongside performance and group error patterns~\cite{duwe2017out,propublica2016analysis,corbett2017algorithmic}. Third, local reliability and SHAP provide case-level views of prediction error and feature contribution~\cite{zhang2024reliability,ponce2024practical}.
+
+Several methods and measures are adapted from these sources. Riley and Collins' bootstrap framework informs the dataset-instability design, dataset-only mean absolute prediction error (MAPE), central 95\% bootstrap prediction ranges, and classification-instability assessment~\cite{riley2023stability}. Lopez-Martinez et al.\'s repeated-training approach informs the stochastic experiment, and their pairwise comparison of high-risk groups is applied to both experiments~\cite{lopez2022instability}. Individual prediction dispersion and the mean probability-SD visualization follow Dusenberry et al.\'s analysis~\cite{dusenberry2020uncertainty}; per-run MAE follows the probability-error formula used by Trick et al.~\cite{trick2023normative}. Zhang and Bose's MRIP provides the basis for selected-case local reliability, adapted to binary outcomes~\cite{zhang2024reliability}, while the comparison of racial-group false-positive rates draws on ProPublica's analysis~\cite{propublica2016analysis}. Chapter 3 specifies the experiment-specific reference predictions, empirical SD and percentile summaries, pooled calibration display, local reliability settings, and maximum-minus-minimum FPR summary used in the implementation.
+
+Together these ideas form the study's conceptual path: perturb the training data or stochastic procedure; compare the resulting scores, classifications, and risk rankings; then interpret those changes beside performance, fairness, reliability, and selected-case feature contributions. A model’s structure and training process help explain the observed prediction changes. These explanations suggest possible reasons for the results but do not prove that model structure alone caused them. Chapter 3 describes the steps used to carry out this path.
+
+\section{Scope and Limitations}
+This study examines dataset and stochastic instability in five binary classification models trained on the processed COMPAS dataset: Logistic Regression (LR), Random Forest (RF), LinearSVC (LSVC), XGBoost (XGB), and Multilayer Perceptron (MLP). It uses K-fold training partitions, bootstrap samples for dataset instability, and repeated random seeds for stochastic instability. Validation and fixed-test predictions are assessed through probability spread, reference-based score changes, classification disagreement, ranking overlap, performance, pooled calibration, group false-positive rates, local reliability, and selected-case SHAP contributions. The study describes model behavior without optimizing models or attempting to reduce instability.
+
+The study uses the selected Hugging Face version of the Broward County COMPAS data. Conclusions apply to its included features and recorded recidivism outcome and may not extend to other populations, jurisdictions, follow-up periods, or deployment settings. The supplied preprocessing and labels are assumed suitable for the experiments. The target is \texttt{is\_recid}, selected during upstream preparation, rather than \texttt{two\_year\_recid}; the experiments neither reconstruct a common follow-up period nor replace the target~\cite{imodelscompasprep}. The study does not independently verify records or labels, compare alternative feature construction, or examine deployment and human decision-making.
+
+For the model comparison, the randomness-induced off and on configurations are implemented together in \texttt{src/}. LR, LSVC, and XGBoost each have two variants, while RF and MLP each use one shared configuration, giving eight configurations. The on settings change LR's solver, enable LSVC's dual formulation, and enable XGBoost's row and column subsampling. Off/on comparisons therefore concern complete training procedures rather than random seeds alone. Dataset runs change bootstrap samples while fixing the model seed; stochastic runs change seeds while fixing each fold's training data. Because the experiments use different resampling designs, their comparison describes observed patterns rather than isolating the effect of one change.
+
+The study uses 100 bootstrap fits per fold for computational reasons, compared with Riley and Collins' recommendation of at least 200~\cite{riley2023stability}. This count and the ten seed-based fits limit how precisely extreme variation can be summarized. Central 95\% run ranges are therefore descriptive summaries of the fitted runs.
+
+Further limitations concern evaluation: the same test cases are evaluated across fold-specific models, so test-fold summaries are not independent samples. The test set contains only three Asian and two Native American non-recidivists; one changed classification can alter their FPRs by one-third or one-half. Maximum-minus-minimum FPR gaps are therefore read alongside group counts and the groups with the highest and lowest rates. Fairness assessment is limited to FPR at the 0.5 threshold, and its relationship with instability is descriptive. Calibration curves pool prediction-outcome pairs across runs into ten equal-width probability bins for each configuration and fold, separately for validation and test. They show pooled calibration rather than variation between runs.
+
+For local reliability, adapted MRIP covers selected validation and test cases. Neighbors come from each bootstrap training sample for dataset instability and the fixed fold training partition for stochastic instability. MRIP therefore describes prediction errors among nearby training examples, not an independent estimate of population reliability. Bootstrap duplicates are counted, so dataset MRIP changes can reflect both the model and its neighborhood. The probability-error tolerance of 0.15 and standardized radius of 0.5 are study-specific adaptations for binary outcomes, not settings prescribed by Zhang and Bose. Empty neighborhoods give undefined estimates. With fixed training references, validation cases in folds 1, 2, and 9 have no neighbors, while the test case has only one or two per fold. Saved summaries omit neighborhood sizes and valid-run counts, and means use defined runs only. Small neighborhoods and missing estimates limit interpretation.
+
+For feature contributions, SHAP covers the first selected validation case per fold and one fixed test case. It explains these cases, not global feature importance or whether a feature causes instability. LR contributions use log-odds; other models use probabilities, so magnitudes are interpreted within each model. Dataset-experiment variation can also reflect changing bootstrap backgrounds. MLP uses approximate Kernel SHAP with \texttt{nsamples=100}, default selection of ten features, and no explicitly fixed coalition-sampling seed. Its contribution changes may therefore include explanation-sampling and feature-selection effects alongside model changes~\cite{shapkernel}. The combined findings do not establish deployment suitability.
+
+Finally, the evaluation measures have distinct interpretations. The 2.5th and 97.5th percentiles of per-run MAE describe variation in average outcome error, not individual prediction intervals or confidence intervals for mean MAE.\ Probability MAE is an improper scoring rule that can favor overconfident predictions, so it is read alongside Brier scores and calibration~\cite{trick2023normative}. The instability measures also describe separate properties. Defendant SD and central 95\% run ranges measure probability spread; the ranges are not intervals for individual outcomes. Dataset-only MAPE measures deviation from original-model probabilities. CII measures disagreement with the original-model class for dataset instability and the class based on mean probability across seeds for stochastic instability. Top-10\% Jaccard measures high-risk membership overlap. These measures complement one another rather than form a combined score. Because Jaccard pairs share fitted models, their SD is descriptive, not an uncertainty estimate from independent comparisons. Bootstrap resampling represents changes within the dataset, not a shift to another population. Conclusions remain limited to the studied models, configurations, data, cases, and metrics
+\par\endgroup
