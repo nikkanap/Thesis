@@ -51,7 +51,7 @@ def train_model(
                     n_estimators=100, 
                     random_state=(
                         random_seed 
-                        if ['Dataset', 'Original'] in instability_type
+                        if instability_type in ['Dataset', 'Original'] 
                         else nth_run
                     )
                 )
@@ -70,7 +70,7 @@ def train_model(
                     enable_categorical=False,
                     random_state=(
                         random_seed
-                        if ['Dataset', 'Original'] in instability_type
+                        if instability_type in ['Dataset', 'Original'] 
                         else nth_run
                     ),
                     **sampling,
@@ -85,16 +85,17 @@ def train_model(
                     max_iter=1000,
                     random_state=(
                         random_seed 
-                        if ['Dataset', 'Original'] in instability_type
+                        if instability_type in ['Dataset', 'Original'] 
                         else nth_run
                     ),
                     **solver
                 )
             elif 'LSVC' in model_name:
                 base_model = LinearSVC(
+                    dual=True if model_name == 'LSVC_ON' else 'auto',
                     random_state=(
                         random_seed 
-                        if ['Dataset', 'Original'] in instability_type
+                        if instability_type in ['Dataset', 'Original'] 
                         else nth_run
                     )
                 )
@@ -109,7 +110,7 @@ def train_model(
                     max_iter=1000,
                     random_state=(
                         random_seed 
-                        if ['Dataset', 'Original'] in instability_type
+                        if instability_type in ['Dataset', 'Original'] 
                         else nth_run
                     )
                 )
