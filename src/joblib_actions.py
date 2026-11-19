@@ -18,4 +18,4 @@ def to_joblib(data_dir, data_name, data):
 
 # Gets a trained model from its joblib file
 def get_model(model_dir, model_name, fold_id, nth_run, run_name):
-    return joblib.load(f"{model_dir}/{model_name}/Fold_{fold_id}_{run_name}_{nth_run}.joblib")
+    return joblib.load(f"{model_dir}/{model_name}/Fold_{fold_id}_{run_name}{'' if run_name == 'Original' else f'_{nth_run}'}.joblib")

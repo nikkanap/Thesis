@@ -20,7 +20,7 @@ def train_model(
     random_seed=None,
 ):
     print(f'Model: {model_name}')
-    final_model_dir = f'{models_dir}/RF'
+    final_model_dir = f'{models_dir}/{model_name}'
     dir.create_nested(final_model_dir)
     
     for fold_id in range(1, no_of_folds + 1):
@@ -31,7 +31,7 @@ def train_model(
             print(f'Fold {fold_id}/{no_of_folds} ({round(((nth_run)/no_of_runs)*100)}%)', end='\r')
             model_path = os.path.join(
                 final_model_dir,
-                f"Fold_{fold_id}_{'Bootstrap' if instability_type == 'Dataset' else 'Random_Seed'}_{nth_run}.joblib"
+                f"Fold_{fold_id}_{'Bootstrap' if instability_type == 'Dataset' else ('Random_Seed' if instability_type == 'Stochastic' else 'Original')}{'' if instability_type == 'Original' else f'_{nth_run}'}.joblib"
             )
             
             X_train = (
@@ -51,7 +51,7 @@ def train_model(
                     n_estimators=100, 
                     random_state=(
                         random_seed 
-                        if instability_type == 'Dataset'
+                        if ['Dataset', 'Original'] in instability_type
                         else nth_run
                     )
                 )
@@ -70,7 +70,7 @@ def train_model(
                     enable_categorical=False,
                     random_state=(
                         random_seed
-                        if instability_type == 'Dataset'
+                        if ['Dataset', 'Original'] in instability_type
                         else nth_run
                     ),
                     **sampling,
@@ -85,7 +85,7 @@ def train_model(
                     max_iter=1000,
                     random_state=(
                         random_seed 
-                        if instability_type == 'Dataset'
+                        if ['Dataset', 'Original'] in instability_type
                         else nth_run
                     ),
                     **solver
@@ -94,7 +94,7 @@ def train_model(
                 base_model = LinearSVC(
                     random_state=(
                         random_seed 
-                        if instability_type == 'Dataset'
+                        if ['Dataset', 'Original'] in instability_type
                         else nth_run
                     )
                 )
@@ -109,7 +109,7 @@ def train_model(
                     max_iter=1000,
                     random_state=(
                         random_seed 
-                        if instability_type == 'Dataset'
+                        if ['Dataset', 'Original'] in instability_type
                         else nth_run
                     )
                 )
