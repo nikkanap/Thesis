@@ -2,8 +2,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
 import shap
-from matplotlib.patches import Patch
 
+from matplotlib.patches import Patch
 from sklearn.calibration import CalibrationDisplay
 from sklearn.metrics import (
     roc_auc_score, roc_curve,
@@ -18,6 +18,7 @@ import directory as dir
 import csv_actions as csva
 
 # Constant Variables
+REFERENCE_RANDOM_SEED = 42
 DFPR_THRESHOLD = 0.5
 CII_THRESHOLD = 0.5
 DCA_THRESHOLDS = np.linspace(0.01, 0.99, 99)
@@ -87,6 +88,7 @@ class PostMetrics:
         
         # Directory for predictions
         self.predictions_dir = predictions_dir
+        self.ref_predictions_dir = 'predictions'
         self.instability_type = instability_type
         
         # Consistent Data
@@ -149,24 +151,14 @@ class PostMetrics:
     def get_predictions(self, model_name, eval_name, fold_id):
         csv_path = f'{self.predictions_dir}/{model_name}_Predictions_{eval_name}_{fold_id}.csv'
         return csva.load_csv_data(csv_path)                       
-
-    # Gets the original predictions (from the original trained model)
-    def get_original_predictions(self, model_name, eval_name, fold_id):
-        csv_path = (
-            f'{self.predictions_dir}/Original_{model_name}_Predictions_'
-            f'{eval_name}_{fold_id}.csv'
-        )
-        return csva.load_csv_data(csv_path)['Original']
-
+       
     # Get the comparison predictions for instability metrics.
     def get_reference_predictions(
         self, model_name, eval_name, fold_id, predictions=None
     ):
-        if self.instability_type == 'Stochastic':
-            if predictions is None:
-                predictions = self.get_predictions(model_name, eval_name, fold_id)
-            return predictions.mean(axis=1)
-        return self.get_original_predictions(model_name, eval_name, fold_id)
+        csv_path = f'{self.ref_predictions_dir}/Original_{model_name}_Predictions_{eval_name}_{fold_id}.csv'
+        ref_predictions = csva.load_csv_data(csv_path, 'Original')
+        return ref_predictions
     
     # Gets the shap values
     def get_shap_values(self, shap_values_dir, model_name, eval_name, fold_id):
@@ -193,7 +185,7 @@ class PostMetrics:
     # =======
     
     """
-    🗹 Receiver Operating Characteristic - Area Under the Curve (ROC-AUC)
+    Receiver Operating Characteristic - Area Under the Curve (ROC-AUC)
     - Performance Metric
     - AUC gives you an overall idea of how well your model is doing at sorting positives and negatives, 
       without being affected by the threshold you set for classification. 
@@ -354,7 +346,7 @@ class PostMetrics:
                 plt.close(fig)
         
     """
-    🗹 Brier Score
+    Brier Score
     - Performance metric
     - Brier Score can take on any value between 0 and 1, with 0 being the best score 
       achievable and 1 being the worst score achievable. 
@@ -400,7 +392,7 @@ class PostMetrics:
                 print()
     
     """
-    🗹 Calibration Curve
+    Calibration Curve
     - Performance metric
     - Calibration curves are used to evaluate how calibrated a classifier is i.e., how the probabilities of predicting each class label differ. 
       The x-axis represents the average predicted probability in each bin. 
@@ -463,7 +455,7 @@ class PostMetrics:
                     })
 
                 mse_summary_path = self.generate_csv_path(cal_curve_dir, model_name, metric_name, eval_name, custom_title='MSE_Summary')
-                csva.save_to_csv(mse_summary_path, data=mse_summary_records)
+                csva.save_to_csv(mse_summary_path, data=pd.DataFrame(mse_summary_records))
 
                 # Keep each fold separate, pooling only its repeated runs.
                 by_model_dir = f'{self.metrics_dir}/{metric_name}/By_Model'
@@ -635,7 +627,7 @@ class PostMetrics:
 
     # Prediction instability across defendants and model runs
     """
-    🗹 Per Defendant Prediction Variability
+    Per Defendant Prediction Variability
     - Summarizes each defendant's empirical prediction distribution.
     - Adapted from Dusenberry et al. (2020)
     - For R equally weighted fits, use SD_i = sqrt(mean_r((p_ir - mean_i)^2)). This explicitly chooses denominator R (ddof=0); 
@@ -767,14 +759,7 @@ class PostMetrics:
             print()
 
     def mean_prediction_vs_defendant_sd_plot(self):
-        """Plot per-defendant mean probability versus empirical SD across fits.
-
-        Follows Dusenberry et al. (2020), Figure 2. This study applies the
-        visualization to bootstrap fits as well as seed-based fits. Read the
-        saved variability results so the plotted SD uses the same denominator R.
-        Run per_defendant_prediction_variability() first.
-        """
-        print('[Plot] Mean Predicted Probability versus Per-Defendant SD')
+        print('[Plot] Mean Predicted Probability vs Per-Defendant SD')
         metric_name = 'Per_Defendant_Prediction_Variability'
 
         for eval_name in EVAL_NAMES:
@@ -803,13 +788,14 @@ class PostMetrics:
                                 means[mask], sds[mask], s=18, alpha=0.4,
                                 edgecolors='none', color=color, label=label,
                             )
+                            
                     ax.set_xlim(0, 1)
                     ax.set_ylim(0, max(0.01, float(np.max(sds)) * 1.1))
                     ax.set_xlabel('Mean Predicted Probability Across Runs')
                     ax.set_ylabel('Per-Defendant SD Across Runs')
                     ax.set_title(
                         f'{self.instability_type} - {model_name} - {eval_name}\n'
-                        f'Fold {fold_id} - Mean Predicted Probability versus SD'
+                        f'Fold {fold_id} - Mean Predicted Probability vs SD'
                     )
                     ax.legend(loc='best', fontsize=8)
                     ax.grid(alpha=0.2)
@@ -821,14 +807,12 @@ class PostMetrics:
                     fig.savefig(plot_path, dpi=300, bbox_inches='tight')
                     plt.close(fig)
 
-    # Aggregate prediction error and its variability across fitted runs.
     """
-    
-    Calculate MAE per run and summarize its central 95% empirical range.
-    🗹 Per Run Mean Absolute Error
+    Calculate MAE per run and summarize its mean and median across runs.
+    Per Run Mean Absolute Error
     - MAE_r = mean_i(abs(y_i - p_ir)), following Trick, Rothkopf, and Jakel (2023)
     - Here p_ir is a predicted probability and y_i is the observed binary label. 
-    - The 2.5th and 97.5th percentiles across run-level MAEs are an additionaldescriptive summary used in this study.
+    - The 2.5th and 97.5th percentiles are used only for boxplot whiskers.
     """
     def per_run_mean_absolute_error(self):
         print('[Metric] Per-run Mean Absolute Error (MAE)')
@@ -849,8 +833,6 @@ class PostMetrics:
                 )
                 summary_dict = {
                     'Fold': [],
-                    'MAE_P2_5': [],
-                    'MAE_P97_5': [],
                     'Mean_MAE': [],
                     'Median_MAE': [],
                 }
@@ -882,12 +864,6 @@ class PostMetrics:
                     fold_model_errors[fold_id][model_name] = flat_mean_errors
 
                     summary_dict['Fold'].append(fold_id)
-                    summary_dict['MAE_P2_5'].append(
-                        np.percentile(flat_mean_errors, 2.5)
-                    )
-                    summary_dict['MAE_P97_5'].append(
-                        np.percentile(flat_mean_errors, 97.5)
-                    )
                     summary_dict['Mean_MAE'].append(np.mean(flat_mean_errors))
                     summary_dict['Median_MAE'].append(
                         np.median(flat_mean_errors)
@@ -1018,18 +994,18 @@ class PostMetrics:
                 for fold_id in range(1, self.no_of_folds + 1):
                     self.print_metric_progress(eval_name, model_name, fold_id, 'Mean Absolute Prediction Error', 100)
                     predictions = self.get_predictions(model_name, eval_name, fold_id=fold_id)
-                    reference_predictions = self.get_reference_predictions(
+                    ref_predictions = self.get_reference_predictions(
                         model_name, eval_name, fold_id, predictions
                     ).to_numpy(dtype=float)
                     mape_per_defendant = np.abs(
                         predictions.to_numpy(dtype=float)
-                        - reference_predictions[:, np.newaxis]
+                        - ref_predictions[:, np.newaxis]
                     ).mean(axis=1)
 
                     fold_csv_path = self.generate_csv_path(mape_dir, model_name, metric_name, eval_name, fold_id=fold_id)
                     pd.DataFrame({
                         'Defendant_ID': self.get_defendant_ids(eval_name, fold_id),
-                        'Reference_Prediction': reference_predictions,
+                        'Reference_Prediction': ref_predictions,
                         'MAPE': mape_per_defendant,
                     }).to_csv(fold_csv_path, index=False)
                     
@@ -1039,8 +1015,8 @@ class PostMetrics:
                 summary_csv_path = self.generate_csv_path(mape_dir, model_name, metric_name, eval_name)
                 csva.save_to_csv(summary_csv_path, data=summary_dict)
 
+    # Plot each defendant's MAPE against their reference prediction
     def mape_instability_plot(self):
-        """Plot each defendant's MAPE against their reference prediction."""
         print('[Plot] MAPE Instability Plot')
         metric_name = 'MAPE'
 
@@ -1096,7 +1072,11 @@ class PostMetrics:
                     y_max = min(1.0, max(0.02, float(np.max(y_values)) * 1.12))
                     ax.set_xlim(x_min, x_max if x_max > x_min else min(1.0, x_min + 0.02))
                     ax.set_ylim(0, y_max)
-                    ax.set_xlabel('Reference Prediction')
+                    ax.set_xlabel(
+                        f'Reference Prediction (seed {REFERENCE_RANDOM_SEED})'
+                        if self.instability_type == 'Stochastic'
+                        else 'Reference Prediction'
+                    )
                     ax.set_ylabel('Per-Defendant Mean Absolute Prediction Error')
                     ax.set_title(
                         f'{self.instability_type} - {model_name} - {eval_name} '
@@ -1226,8 +1206,15 @@ class PostMetrics:
                     ax.set_xlim(axis_min, axis_max)
                     ax.set_ylim(axis_min, axis_max)
                     ax.set_aspect('equal', adjustable='box')
-                    ax.set_xlabel('Reference Prediction')
-                    ax.set_ylabel('Bootstrap Model Prediction')
+                    stochastic = self.instability_type == 'Stochastic'
+                    ax.set_xlabel(
+                        f'Reference Prediction (seed {REFERENCE_RANDOM_SEED})'
+                        if stochastic else 'Reference Prediction'
+                    )
+                    ax.set_ylabel(
+                        'Seed-Based Model Prediction'
+                        if stochastic else 'Bootstrap Model Prediction'
+                    )
                     ax.set_title(
                         f'{self.instability_type} - {model_name} - '
                         f'{eval_name} - Fold {fold_id} - Prediction Instability'
@@ -1236,7 +1223,8 @@ class PostMetrics:
                         0.02,
                         0.98,
                         f'Defendants: {len(defendant_ids):,}\n'
-                        f'Bootstrap fits: {predictions.shape[1]:,}\n'
+                        f'{"Seed-based fits" if stochastic else "Bootstrap fits"}: '
+                        f'{predictions.shape[1]:,}\n'
                         f'Mean MAPE: {per_defendant_mape.mean():.4f}\n'
                         f'Mean defendant SD: {per_defendant_sd.mean():.4f}',
                         transform=ax.transAxes,
@@ -1302,10 +1290,10 @@ class PostMetrics:
                         
                     summary_dict[f'Mean_{metric_name}'].append(np.mean(jaccard_fold_dict['Jaccard']))
                     summary_dict[f'STD_{metric_name}'].append(np.std(jaccard_fold_dict['Jaccard'], ddof=1))
-                    print()
                     
                 summary_csv_path = self.generate_csv_path(tk_jaccard_dir, model_name, metric_name, eval_name)
                 csva.save_to_csv(summary_csv_path, data=summary_dict)
+                print()
                 
     # Instability metric 
     def classification_instability_index(self):
@@ -1327,13 +1315,13 @@ class PostMetrics:
                 for fold_id in range(1, self.no_of_folds + 1):
                     self.print_metric_progress(eval_name, model_name, fold_id, 'Classification Instability Index', 100)
                     predictions = self.get_predictions(model_name, eval_name, fold_id=fold_id)
-                    reference_predictions = self.get_reference_predictions(
+                    ref_predictions = self.get_reference_predictions(
                         model_name, eval_name, fold_id, predictions
                     ).to_numpy(dtype=float)
-                    reference_labels = reference_predictions >= threshold
-                    bootstrap_labels = predictions.to_numpy(dtype=float) >= threshold
+                    reference_labels = ref_predictions >= threshold
+                    run_labels = predictions.to_numpy(dtype=float) >= threshold
                     cii_individual = np.mean(
-                        bootstrap_labels != reference_labels[:, np.newaxis],
+                        run_labels != reference_labels[:, np.newaxis],
                         axis=1,
                     )
 
@@ -1343,7 +1331,7 @@ class PostMetrics:
                     ).ravel()
                     pd.DataFrame({
                         'Defendant_ID': defendant_ids,
-                        'Reference_Prediction': reference_predictions,
+                        'Reference_Prediction': ref_predictions,
                         'Reference_Class': reference_labels.astype(int),
                         'CII': cii_individual,
                         'Threshold': threshold,
@@ -1354,7 +1342,7 @@ class PostMetrics:
 
                     fig, ax = plt.subplots(figsize=(7, 6))
                     ax.scatter(
-                        reference_predictions,
+                        ref_predictions,
                         cii_individual,
                         s=18,
                         alpha=0.45,
@@ -1369,7 +1357,11 @@ class PostMetrics:
                     )
                     ax.set_xlim(0, 1)
                     ax.set_ylim(0, 1)
-                    ax.set_xlabel('Reference Prediction')
+                    ax.set_xlabel(
+                        f'Reference Prediction (seed {REFERENCE_RANDOM_SEED})'
+                        if self.instability_type == 'Stochastic'
+                        else 'Reference Prediction'
+                    )
                     ax.set_ylabel('Per-Defendant Classification Instability Index')
                     ax.set_title(
                         f'{self.instability_type} - {model_name} - {eval_name} '
@@ -1391,10 +1383,10 @@ class PostMetrics:
                     fig.tight_layout()
                     fig.savefig(fold_csv_path.replace('.csv', '.png'), dpi=300, bbox_inches='tight')
                     plt.close(fig)
-                    print()
                     
                 summary_csv_path = self.generate_csv_path(cii_dir, model_name, metric_name, eval_name)
                 csva.save_to_csv(summary_csv_path, data=summary_dict)
+                print()
                             
     # Fairness metric: subgroup false positive rates and their max-min gap.
     def demographic_false_positive_rate(self):
@@ -1528,7 +1520,6 @@ class PostMetrics:
                 
                 
     # SHAP ANALYSIS
-    # Uses the runtime shap values per fold
     def shap_analysis(self):
         print('[Metric] SHAP Analysis')
         metric_name = 'SHAP_Analysis'
@@ -1548,9 +1539,27 @@ class PostMetrics:
                         ['Defendant_ID', 'Feature'],
                         errors='ignore'
                     )
+                    
+                    defendant_ids = shap_values['Defendant_ID'].unique()
+                    feature_names = shap_values['Feature'].astype(str).unique()
+                    shap_values['Feature'] = shap_values['Feature'].astype(str)
+                    indexed = shap_values.set_index(['Defendant_ID', 'Feature'])
+                    
+                    expected_index = pd.MultiIndex.from_product(
+                        [defendant_ids, feature_names], 
+                        names=['Defendant_ID', 'Feature']
+                    )
+                    if not indexed.index.is_unique or not expected_index.isin(indexed.index).all():
+                        raise ValueError('Each defendant must have one SHAP row for every feature.')
+                    
+                    contributions = indexed.reindex(expected_index)[run_columns].to_numpy(dtype=float)
+                    population_values = contributions.reshape(
+                        len(defendant_ids), len(feature_names), len(run_columns)
+                    ).transpose(0, 2, 1).reshape(-1, len(feature_names))
+                    
                     explanation = shap.Explanation(
-                        values=shap_values[run_columns].to_numpy(dtype=float).T,
-                        feature_names=shap_values['Feature'].astype(str).tolist()
+                        values=population_values,
+                        feature_names=feature_names.tolist()
                     )
 
                     plt.figure(figsize=(10, 8))
@@ -1561,10 +1570,9 @@ class PostMetrics:
                         color_bar=False,
                         show=False
                     )
-                    selected_id = shap_values['Defendant_ID'].iloc[0]
                     plt.title(
-                        f'SHAP values across runs - {eval_name}, {model_name}, '
-                        f'Fold {fold_id}, Defendant {selected_id}'
+                        f'SHAP values across sampled defendants and runs - {eval_name}, '
+                        f'{model_name}, Fold {fold_id} ({len(defendant_ids)} defendants)'
                     )
                     plt.tight_layout()
 
