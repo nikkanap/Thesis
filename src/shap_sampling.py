@@ -6,20 +6,20 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedShuffleSplit
 
-SHAP_SAMPLE_FRACTION = 0.10
+SHAP_SAMPLE_SIZE = 20
 SHAP_SAMPLE_SEED = 42
 
-# Select ceil(fraction * N) rows, stratifying by outcome when feasible.
+# Select up to 20 defendants, stratifying by outcome when feasible.
 def select_shap_defendants(
     eval_ids, 
     outcomes, 
-    fraction=SHAP_SAMPLE_FRACTION,
+    sample_size=SHAP_SAMPLE_SIZE,
     seed=SHAP_SAMPLE_SEED
 ):
     ids = np.asarray(eval_ids).ravel()
     labels = np.asarray(outcomes).ravel()
     
-    count = max(1, int(np.ceil(fraction * len(ids))))
+    count = min(sample_size, len(ids))
     classes, class_counts = np.unique(labels, return_counts=True)
     stratified = (
         len(classes) > 1 
@@ -46,7 +46,7 @@ def select_shap_defendants(
         'Defendant_ID': ids[positions],
         'Row_Index': positions,
         'Observed_Outcome': labels[positions],
-        'Sampling_Fraction': fraction,
+        'Sampling_Fraction': count / len(ids),
         'Sampling_Seed': seed,
         'Population_Count': len(ids),
         'Sample_Count': count,
