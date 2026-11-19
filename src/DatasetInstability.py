@@ -4,12 +4,6 @@ import joblib
 
 from sklearn.model_selection import KFold
 from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.svm import LinearSVC
-from sklearn.calibration import CalibratedClassifierCV
-from sklearn.neural_network import MLPClassifier
-import xgboost as xgb
 
 from models.LR import Logistic_Regression_Off, Logistic_Regression_On
 from models.RF import Random_Forest
@@ -26,6 +20,7 @@ import csv_actions as csva
 import joblib_actions as jla
 import directory as dir
 from model_routing import requires_scaling
+from reference_models import make_reference_model, original_reference_prediction_path
 
 # Constant variables
 FIXED_RANDOM_SEED = 42
@@ -355,51 +350,6 @@ class DatasetInstability:
 
     # Fit each configured model on the original, non-bootstrap fold split.
     def train_original_models(self, force=False):
-        model_factories = {
-            'LR_OFF': lambda: LogisticRegression(
-                max_iter=1000, random_state=FIXED_RANDOM_SEED
-            ),
-            'LR_ON': lambda: LogisticRegression(
-                solver='saga', max_iter=1000,
-                random_state=FIXED_RANDOM_SEED,
-            ),
-            'RF': lambda: RandomForestClassifier(
-                n_estimators=100, random_state=FIXED_RANDOM_SEED
-            ),
-            'XGB_OFF': lambda: xgb.XGBClassifier(
-                objective='binary:logistic',
-                max_depth=3,
-                learning_rate=0.1,
-                n_estimators=100,
-                enable_categorical=False,
-                random_state=FIXED_RANDOM_SEED,
-            ),
-            'XGB_ON': lambda: xgb.XGBClassifier(
-                objective='binary:logistic',
-                max_depth=3,
-                learning_rate=0.1,
-                n_estimators=100,
-                subsample=0.8,
-                colsample_bytree=0.8,
-                enable_categorical=False,
-                random_state=FIXED_RANDOM_SEED,
-            ),
-            'LSVC_OFF': lambda: CalibratedClassifierCV(
-                LinearSVC(random_state=FIXED_RANDOM_SEED),
-                method='sigmoid',
-                cv=5,
-            ),
-            'LSVC_ON': lambda: CalibratedClassifierCV(
-                LinearSVC(dual=True, random_state=FIXED_RANDOM_SEED),
-                method='sigmoid',
-                cv=5,
-            ),
-            'MLP': lambda: MLPClassifier(
-                hidden_layer_sizes=(64, 32),
-                max_iter=1000,
-                random_state=FIXED_RANDOM_SEED,
-            ),
-        }
         print('===== TRAINING ORIGINAL REFERENCE MODELS =====')
         for model_name in MODEL_NAMES:
             model_dir = f'{self.models_dir}/{model_name}'
@@ -415,7 +365,7 @@ class DatasetInstability:
                     else self.X_train_split_list[fold_id - 1]
                 )
                 y_train = self.y_train_split_list[fold_id - 1]
-                model = model_factories[model_name]()
+                model = make_reference_model(model_name, FIXED_RANDOM_SEED)
                 model.fit(X_train, y_train)
                 joblib.dump(model, model_path)
         print()
@@ -440,9 +390,8 @@ class DatasetInstability:
             self.generate_original_predictions()
 
     def get_original_prediction_path(self, model_name, eval_name, fold_id):
-        return (
-            f'{self.predictions_dir}/Original_{model_name}_Predictions_'
-            f'{eval_name}_{fold_id}.csv'
+        return original_reference_prediction_path(
+            self.predictions_dir, model_name, eval_name, fold_id
         )
 
     # Gets the predictions from the trained models
@@ -567,15 +516,15 @@ class DatasetInstability:
 
                 records = []
                 for fold_id in range(1, NO_OF_FOLDS + 1):
-                    chosen_eval_ids = (
-                        [self.val_ids_fold_list[fold_id-1][0]]
+                    eval_ids = (
+                        self.val_ids_fold_list[fold_id-1]
                         if eval_name == 'Validation'
-                        else [self.test_ids[0]]
+                        else self.test_ids
                     )
-                    chosen_X_eval = (
-                        self.X_val_list[fold_id-1].iloc[[0]]
+                    X_eval = (
+                        self.X_val_list[fold_id-1]
                         if eval_name == 'Validation'
-                        else self.X_test.iloc[[0]]
+                        else self.X_test
                     )
                     
                     for b in range(1, NO_OF_BOOTSTRAPS + 1):
@@ -592,8 +541,8 @@ class DatasetInstability:
                         records.extend(rm.MRIP(
                             X_ref,
                             y_ref,
-                            chosen_X_eval,
-                            chosen_eval_ids,
+                            X_eval,
+                            eval_ids,
                             model_name,
                             model,
                             fold_id,
@@ -616,10 +565,10 @@ class DatasetInstability:
                 dir.create_nested(shap_dir)
 
                 for fold_id in range(1, NO_OF_FOLDS + 1):
-                    chosen_eval_ids = (
-                        [self.val_ids_fold_list[fold_id-1][0]]
+                    eval_ids = (
+                        self.val_ids_fold_list[fold_id-1]
                         if eval_name == 'Validation'
-                        else [self.test_ids[0]]
+                        else self.test_ids
                     )
                     
                     shap_records = []
@@ -633,25 +582,25 @@ class DatasetInstability:
                         if requires_scaling(model_name):
                             # Use scaled versions
                             X_ref = self.scaled_X_boot_list[fold_id-1][b-1]
-                            chosen_X_eval = (
-                                self.transf_X_val_list[fold_id-1][b-1][:1]
+                            X_eval = (
+                                self.transf_X_val_list[fold_id-1][b-1]
                                 if eval_name == 'Validation' 
-                                else self.transf_X_test_list[fold_id-1][b-1][:1]
+                                else self.transf_X_test_list[fold_id-1][b-1]
                             )
                         else:
                             # Use raw versions
                             X_ref = self.X_boot_list[fold_id-1][b-1]
-                            chosen_X_eval = (
-                                self.X_val_list[fold_id-1].iloc[[0]]
+                            X_eval = (
+                                self.X_val_list[fold_id-1]
                                 if eval_name == 'Validation' 
-                                else self.X_test.iloc[[0]]
+                                else self.X_test
                             )
                         
                         trained_model = jla.get_model(self.models_dir, model_name, fold_id, b, 'Bootstrap')
                         shap_records.append(rm.get_shap_values(
                             X_ref,
-                            chosen_X_eval,
-                            chosen_eval_ids,
+                            X_eval,
+                            eval_ids,
                             feature_names,
                             model_name,
                             trained_model,
