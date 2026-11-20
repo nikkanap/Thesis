@@ -548,10 +548,10 @@ class PostMetrics:
                 plt.close(fig)
             print()
     
-    # Supplementary classification metrics
+    # Supplementary metrics
     def supplementary_metrics(self):
-        print('[Metric] Supplementary Classification Metrics')
-        metric_name = 'Supplementary_Classification_Metrics'
+        print('[Metric] Supplementary Metrics')
+        metric_name = 'Supplementary_Metrics'
         metric_columns = ['F1', 'Precision', 'Accuracy', 'FPR', 'TPR']
 
         for eval_name in EVAL_NAMES:
@@ -570,7 +570,7 @@ class PostMetrics:
                             eval_name,
                             model_name,
                             fold_id,
-                            'Supplementary Classification Metrics',
+                            'Supplementary Metrics',
                             i,
                             len(predictions.columns),
                         )
@@ -1010,7 +1010,7 @@ class PostMetrics:
                     }).to_csv(fold_csv_path, index=False)
                     
                     summary_dict['Mean_MAPE'].append(np.mean(mape_per_defendant))
-                    print()
+                print()
                     
                 summary_csv_path = self.generate_csv_path(mape_dir, model_name, metric_name, eval_name)
                 csva.save_to_csv(summary_csv_path, data=summary_dict)
@@ -1571,7 +1571,7 @@ class PostMetrics:
                         show=False
                     )
                     plt.title(
-                        f'SHAP values across sampled defendants and runs - {eval_name}, '
+                        f'SHAP values across defendants and runs - {eval_name}, '
                         f'{model_name}, Fold {fold_id} ({len(defendant_ids)} defendants)'
                     )
                     plt.tight_layout()
@@ -1587,4 +1587,124 @@ class PostMetrics:
                     plt.savefig(shap_csv_path.replace('.csv', '.png'), bbox_inches="tight")
                     plt.close()
                     csva.save_to_csv(csv_path=shap_csv_path, data=output)    
+        self.shap_comparison_plots()
         print()
+
+    # Compare configurations using the saved defendant/run contributions.
+    def shap_comparison_plots(self):
+        print('[Plot] SHAP Configuration Comparisons')
+        families = [
+            ('LR', ['LR_OFF', 'LR_ON']),
+            ('LSVC', ['LSVC_OFF', 'LSVC_ON']),
+            ('XGB', ['XGB_OFF', 'XGB_ON']),
+            ('RF', ['RF']),
+            ('MLP', ['MLP']),
+        ]
+        colors = ['#1f77b4', '#ff7f0e']
+
+        def load_values(model_name, eval_name, fold_id):
+            values = self.get_shap_values(
+                f'{self.metrics_dir}/shap_values/{model_name}',
+                model_name, eval_name, fold_id,
+            )
+            values['Feature'] = values['Feature'].astype(str)
+            ids = values['Defendant_ID'].unique()
+            features = values['Feature'].unique().tolist()
+            run_columns = values.columns.drop(['Defendant_ID', 'Feature'])
+            indexed = values.set_index(['Defendant_ID', 'Feature'])
+            index = pd.MultiIndex.from_product([ids, features])
+            if not indexed.index.is_unique or not index.isin(indexed.index).all():
+                raise ValueError('Each defendant must have one SHAP row for every feature.')
+            population = indexed.reindex(index)[run_columns].to_numpy(dtype=float)
+            population = population.reshape(len(ids), len(features), len(run_columns))
+            population = population.transpose(0, 2, 1).reshape(-1, len(features))
+            return population, features, set(ids), list(run_columns)
+
+        def draw(ax, family, models, records):
+            features = records[models[0]][1]
+            populations = []
+            for model in models:
+                population, names, ids, runs = records[model]
+                if set(names) != set(features):
+                    raise ValueError(f'SHAP features differ between {family} configurations.')
+                if ids != records[models[0]][2] or runs != records[models[0]][3]:
+                    raise ValueError(f'SHAP defendants or runs differ between {family} configurations.')
+                populations.append(population[:, [names.index(feature) for feature in features]])
+
+            importance = np.mean([np.abs(values).mean(axis=0) for values in populations], axis=0)
+            order = np.argsort(-importance, kind='stable')
+            displayed = min(15, len(features))
+            for config, population in enumerate(populations):
+                first_collection = len(ax.collections)
+                shap.plots.beeswarm(
+                    shap.Explanation(values=population, feature_names=features),
+                    max_display=displayed, order=order, color=colors[config],
+                    color_bar=False, show=False, ax=ax, plot_size=None,
+                    group_remaining_features=False, s=9, alpha=0.5,
+                )
+                # Separate OFF and ON vertically within each feature's row.
+                if len(models) == 2:
+                    shift = 0.18 if config == 0 else -0.18
+                    for collection in ax.collections[first_collection:]:
+                        points = collection.get_offsets().copy()
+                        if len(points):
+                            centers = np.rint(points[:, 1])
+                            points[:, 1] = centers + 0.4 * (points[:, 1] - centers) + shift
+                            collection.set_offsets(points)
+
+            extent = max(float(np.abs(values[:, order[:displayed]]).max()) for values in populations)
+            extent = max(extent * 1.05, 1e-6)
+            ax.set_xlim(-extent, extent)
+            ax.set_ylim(-0.6, displayed - 0.4)
+            units = 'log-odds' if family == 'LR' else 'probability'
+            ax.set_xlabel(f'SHAP contribution ({units})', fontsize=11)
+            ax.tick_params(axis='both', labelsize=10)
+            suffix = ' — OFF vs ON' if len(models) == 2 else ''
+            ax.set_title(f'{family}{suffix}', fontsize=13)
+            if len(models) == 2:
+                ax.legend(handles=[Patch(color=color, label=label)
+                                   for color, label in zip(colors, ['OFF', 'ON'])], fontsize=10)
+
+        for eval_name in EVAL_NAMES:
+            for fold_id in range(1, self.no_of_folds + 1):
+                records = {model: load_values(model, eval_name, fold_id)
+                           for _, models in families for model in models}
+                combined, axes = plt.subplots(3, 2, figsize=(16, 18))
+                for ax, (family, models) in zip(axes.flat, families):
+                    draw(ax, family, models, records)
+                    fig, single_ax = plt.subplots(figsize=(10, 8))
+                    draw(single_ax, family, models, records)
+                    ids, runs = records[models[0]][2:]
+                    fig.suptitle(
+                        f'{self.instability_type} — {eval_name} — Fold {fold_id}\n'
+                        f'{len(ids)} defendants; {len(runs)} runs per configuration', fontsize=12,
+                    )
+                    fig.tight_layout(rect=(0, 0, 1, 0.94))
+                    output_dir = f'{self.metrics_dir}/SHAP_Analysis/Comparisons/{family}'
+                    dir.create_nested(output_dir)
+                    path = self.generate_csv_path(
+                        output_dir, family, 'SHAP_Comparison', eval_name, fold_id=fold_id,
+                    )[:-4]
+                    fig.savefig(f'{path}.png', dpi=300, bbox_inches='tight')
+                    fig.savefig(f'{path}.pdf', bbox_inches='tight')
+                    plt.close(fig)
+
+                axes.flat[-1].axis('off')
+                combined.suptitle(
+                    f'SHAP configuration comparison — {self.instability_type} — '
+                    f'{eval_name} — Fold {fold_id}', fontsize=17,
+                )
+                combined.text(
+                    0.5, 0.015,
+                    'Each dot is one defendant/run contribution. Top 15 features per family; '
+                    'OFF and ON share the same feature order.', ha='center', fontsize=11,
+                )
+                combined.tight_layout(rect=(0, 0.035, 1, 0.96))
+                output_dir = f'{self.metrics_dir}/SHAP_Analysis/Comparisons/All_Models'
+                dir.create_nested(output_dir)
+                path = self.generate_csv_path(
+                    output_dir, 'All_Models', 'SHAP_Comparison', eval_name, fold_id=fold_id,
+                )[:-4]
+                combined.savefig(f'{path}.png', dpi=300, bbox_inches='tight')
+                combined.savefig(f'{path}.pdf', bbox_inches='tight')
+                plt.close(combined)
