@@ -14,7 +14,7 @@ This chapter describes the methods used in the experiments. It introduces the da
 \section{Dataset}
 The experiments use the iModels version of the ProPublica COMPAS Recidivism Dataset, available as \texttt{imodels/compas-recidivism} on Hugging Face~\cite{imodelscompas}. The dataset is provided in one-hot-encoded form and contains 20 predictors and the binary target \texttt{is\_recid}. Its supplied partitions contain 4,937 training observations and 1,235 test observations. The dataset preparation code retains \texttt{is\_recid} from the ProPublica records as the target~\cite{imodelscompasprep}.
 
-The supplied training partition is divided using ten-fold \texttt{KFold} with shuffling and \texttt{random\_state=42} while the test set remains fixed throughout both instability experiments. The split is not stratified and produces 4,443--4,444 training and 493--494 validation observations per fold. Both experiments use the same partitions, with validation and test observations excluded from model and scaler fitting. Although the split does not explicitly preserve class proportions, both outcome classes are represented in every training and validation partition. Positive outcomes account for 2,405 (48.71\%) of the supplied training observations and 585 (47.37\%) of the test observations.
+The supplied training partition is divided using ten-fold \texttt{KFold} with shuffling and \texttt{random\_state=42} while the test set remains fixed throughout both instability experiments. The split is not stratified and produces 4,443--4,444 training and 493--494 validation observations per fold. Both experiments use the same partitions, with evaluation observations excluded from model and scaler fitting. Although the split does not explicitly preserve class proportions, both outcome classes are represented in every training and validation partition. Positive outcomes account for 2,405 (48.71\%) of the supplied training observations and 585 (47.37\%) of the test observations.
 
 The following table describes each variable and the type of values it represents. Features are stored as 64-bit floating-point numbers:
 
@@ -78,7 +78,7 @@ The following table summarizes the settings used by the program and relevant lib
 
 \begingroup
 \SRCOKfalse
-\footnotesize
+\scriptsize
 \begin{longtable}{@{}p{1cm} p{3.25cm} p{5cm} p{4cm}@{}}
 \caption{Model configuration and parameter source}\label{tab:model-configurations}\\
 \toprule
@@ -139,29 +139,29 @@ MLP & \texttt{hidden\_layer\_sizes} & (64, 32) & Project-set \\
 Other model parameters not listed in the table retain their library defaults. For \texttt{CalibratedClassifierCV}, the program explicitly requests five folds; this is equivalent to scikit-learn's current \texttt{cv=None} default.
 \newpage
 
-\section{Evaluation Metrics}\label{sec:method-metrics}
+\section{Summary of Evaluation Metrics}\label{sec:method-metrics}
 \begin{table}[ht]
 \centering
-\caption{Evaluation Metrics}\label{tab:metric-applicability}
-\footnotesize
+\caption{Summary of Evaluation Metrics}\label{tab:metric-applicability}
+\scriptsize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}Xcc@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.75cm}>{\raggedright\arraybackslash}p{5cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Metric type} & \textbf{Measure} & \textbf{Dataset} & \textbf{Stochastic} \\
+\textbf{Metric Type} & \textbf{Metric Name} & \textbf{What It Measures} \\
 \midrule
-Instability & Prediction Instability Plot & Yes & Yes \\
-Instability & Per-Defendant Prediction Variability & Yes & Yes \\
-Instability & Classification Instability Index (CII) & Yes & Yes \\
-Instability & Top-$K$ Jaccard similarity & Yes & Yes \\
-Instability & Mean Absolute Prediction Error (MAPE) & Yes & Yes \\
-Performance & Per-run Mean Absolute Error (MAE) & Yes & Yes \\
-Performance & Brier score & Yes & Yes \\
-Performance & Calibration & Yes & Yes \\
-Performance & ROC-AUC & Yes & Yes \\
-Performance & Supplementary Metrics & Yes & Yes \\
-Fairness & Racial-group False Positive Rate (FPR) & Yes & Yes \\
-Reliability & Model Reliability for Individual Prediction (MRIP) & Yes & Yes \\
-Feature Contribution & SHAP contributions & Yes & Yes \\
+Instability & Prediction Instability Plot & Predicted probabilities across fits versus the reference model \\
+Instability & Per-Defendant Prediction Variability & Prediction variability across runs \\
+Instability & Classification Instability Index (CII) & Classification disagreement with the reference model \\
+Instability & Top-$K$ Jaccard similarity & High-risk membership agreement across runs \\
+Instability & Mean Absolute Prediction Error (MAPE) & Mean absolute deviation from reference-model probabilities \\
+Performance & Per-run Mean Absolute Error (MAE) & Absolute probability error against observed outcomes \\
+Performance & Brier score & Squared probability error against observed outcomes \\
+Performance & Calibration & Agreement between predicted probabilities and observed recidivism rates \\
+Performance & ROC-AUC & Discrimination \\
+Performance & Supplementary Metrics & Threshold-based classification performance \\
+Fairness & Racial-group False Positive Rate (FPR) & Racial-group false-positive rates and their differences \\
+Reliability & Model Reliability for Individual Prediction (MRIP) & Proportion of neighboring training predictions within the error tolerance \\
+Feature Contribution & SHAP contributions & Feature contributions to selected model outputs \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -172,7 +172,7 @@ Instability metrics quantify changes in predicted recidivism probabilities, clas
 \begin{table}[htbp]
 \centering
 \caption{Shared Evaluation Notation}\label{tab:method-notation}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
+\begin{tabularx}{\textwidth}{@{}l >{\scriptsize}X@{}}
 \toprule
 \textbf{Symbol} & \textbf{Meaning} \\
 \midrule
@@ -191,7 +191,7 @@ $\hat{p}_{d,e,f}^{\mathrm{ref}}$ & Predicted probability from the shared referen
 \newpage
 
 \subsection{Instability Metrics}
-The study uses numerical measures and visual assessments to examine changes in predicted probabilities, their deviations, classifications, and high-risk membership across repeated fits. Reference-based measures use the same reference model in both experiments: the corresponding configuration fitted to the unbootstrapped fold training partition with random seed 42. The evaluation-set index $e$ is omitted below because each measure is calculated separately for validation and test.
+The study uses numerical measures and visual assessments to examine changes in predicted probabilities, their deviations, classifications, and high-risk membership across repeated fits. Reference-based measures use the same reference model in both experiments: the corresponding configuration fitted to the unbootstrapped fold training partition with random seed 42. The evaluation-set index $e$ is omitted below because each measure is calculated separately for each evaluation set.
 
 \begin{itemize}
   \item \textbf{Prediction Instability Plot}\\
@@ -290,7 +290,7 @@ The study uses numerical measures and visual assessments to examine changes in p
     \[
     \left(\hat{p}_{d,f}^{\mathrm{ref}},\;\mathrm{MAPE}_{d,f}\right).
     \]
-    The x-axis gives the reference's predicted probabilities and the y-axis displays the MAPE values. The plot shows where larger deviations occur along the reference risk range. This study applies it to validation and test defendants separately by model and fold.
+    The x-axis gives the reference's predicted probabilities and the y-axis displays the MAPE values. The plot shows where larger deviations occur along the reference risk range. This study applies it to the evaluation defendants separately by model and fold.
 \end{itemize}
 \newpage
 
@@ -315,8 +315,9 @@ The study uses numerical measures and visual assessments to examine changes in p
     Lower Brier scores indicate smaller mean squared probability errors.
     The mean and sample SD across runs are calculated separately for each fold and evaluation set. Its run-to-run sample SD describes variability in probabilistic error. Run-level scores are saved by fold, and the summary file has one row per fold with its run mean and sample SD.\
 
+  \newpage
   \item \textbf{Pooled Calibration Curve}\\
-     Calibration curves compare mean predicted probabilities with observed event frequencies within probability bins~\cite{sklearncalibration}. Riley and Collins assess calibration instability by displaying separate curves for bootstrap models~\cite{riley2023stability}. Unlike their run-specific curves, this study pools prediction--outcome pairs across runs within each fold and model configuration into one curve with ten equal-width probability bins, separately for validation and test. For nonempty bin $B_b$ of defendant--run pairs, the plotted point is:
+    Calibration curves compare mean predicted probabilities with observed event frequencies within probability bins~\cite{sklearncalibration}. Unlike Riley and Collins' separate bootstrap curves~\cite{riley2023stability}, this study pools prediction--outcome pairs across runs into ten equal-width bins for each model configuration, fold, and evaluation set. For nonempty bin $B_b$ of defendant--run pairs, the plotted point is:
     \[
     \left(
     \frac{1}{|B_b|}\sum_{(d,r)\in B_b}\hat{p}_{d,f}^{(r)},\;
@@ -326,7 +327,7 @@ The study uses numerical measures and visual assessments to examine changes in p
 
     The evaluation-set index is omitted from this equation for readability. The x coordinate averages predicted probabilities in the bin, while the y coordinate is the observed recidivism frequency in that bin. A curve closer to the diagonal indicates closer agreement between predicted and observed risks. The curve summarizes pooled calibration rather than calibration variability across individual fits.
 
-    The calibration-plot legend reports the pooled mean squared error (MSE). When the same $D_f$ defendants are evaluated in each of $R_f$ runs, it equals the mean Brier score across runs:
+    The legend reports pooled mean squared error (MSE), equal to the mean Brier score when the same $D_f$ defendants are evaluated in each of $R_f$ runs:
     \[
     \begin{aligned}
     \mathrm{MSE}_{\mathrm{pooled},f}
@@ -335,8 +336,9 @@ The study uses numerical measures and visual assessments to examine changes in p
     &=\frac{1}{R_f}\sum_{r=1}^{R_f}\mathrm{BS}_{f,r}.
     \end{aligned}
     \]
-    This legend value summarizes overall probability error. Calibration is retained as a separate diagnostic because the Brier score also reflects discrimination and outcome uncertainty~\cite{sklearncalibration}.
+    This summarizes overall probability error. Calibration remains a separate diagnostic because the Brier score also reflects discrimination and outcome uncertainty~\cite{sklearncalibration}.
 
+  \newpage
   \item \textbf{ROC-AUC}\\
   ROC-AUC measures discrimination across classification thresholds, with higher values indicating better performance~\cite{fawcett2006roc}.
 
@@ -368,7 +370,7 @@ The study uses numerical measures and visual assessments to examine changes in p
 \end{itemize}
 
 \textbf{Supplementary Metrics:} \\
-Supplementary classification metrics are included as part of standard ML evaluation to complement primary performance measures, following scikit-learn's definitions~\cite{sklearnmetrics}.
+Supplementary metrics are included as part of standard ML evaluation to complement primary performance measures, following scikit-learn's definitions~\cite{sklearnmetrics}.
 
 With recidivism as the positive class, where probabilities of at least 0.5 indicate predicted recidivism, $TP$, $TN$, $FP$, and $FN$ denote true positives, true negatives, false positives, and false negatives, respectively. The following table summarizes the measures and their interpretation.
 
@@ -379,7 +381,7 @@ With recidivism as the positive class, where probabilities of at least 0.5 indic
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.15}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}@{}}
-\caption{Supplementary classification metrics}\label{tab:supplementary-metrics}\\
+\caption{Supplementary Metrics}\label{tab:supplementary-metrics}\\
 \toprule
 \textbf{Metric Name} & \textbf{What it measures} & \textbf{Formula} & \textbf{Indicators} & \textbf{Notes} \\
 \midrule
@@ -405,7 +407,7 @@ Recall (TPR) & Proportion of observed recidivists correctly identified. & ${TPR}
 \end{longtable}
 \endgroup
 
-Supplementary metrics are summarized by their mean and sample SD across runs within each fold. They are calculated separately for validation and test. The mean requires at least one valid run and the sample SD at least two; otherwise, the summary is NaN.
+Supplementary metrics are summarized by their mean and SD across runs within each fold. They are calculated separately for each evaluation set. The mean requires at least one valid run and the SD at least two; otherwise, the summary is NaN.
 \newpage
 
 \subsection{Fairness, Reliability, and Feature Contributions}
@@ -450,7 +452,7 @@ The following evaluations provide complementary perspectives on model behavior t
   MRIP is computed for the first validation defendant per fold and the first fixed test defendant across all folds. Saved rows identify the defendant and fold, with per-run estimates and their mean across defined runs. Test means concern the same defendant evaluated by fold-specific models. These selected cases do not establish model-wide local reliability.
 
   \item \textbf{Feature Contribution: SHAP Analysis} \\
-  This method estimates how input features contribute to a model's output for an evaluated instance~\cite{ponce2024practical}. In this study, SHAP values are computed for selected validation and test defendants across model runs. The formula for SHAP analysis is:
+  This method estimates how input features contribute to a model's output for an evaluated instance~\cite{ponce2024practical}. In this study, SHAP values are computed for selected evaluation defendants across model runs. The formula for SHAP analysis is:
   \[ f_m(x) = \mathbb{E}_{m}[f_m(X)] + \sum_{j=1}^{p} \phi_{j,m}(x) \]
 
   where $p$ is the no.\ of features, $m$ denotes the model and explainer, $ \mathbb{E}_{m}[f_m(X)] $ is the baseline, or average model output calculated using that explainer's reference data, and $ \phi_{j,m}(x) $ represents the contribution of feature $ j $ to the explained output for input $ x $. The output scale depends on the model and explainer used.
@@ -546,13 +548,13 @@ Joblib & 1.5.3 & Model and data serialization \\
 \section{Implementation}\label{sec:method-implementation}
 \begin{enumerate}
 \item \textbf{Dataset Importing and Processing:}
-The iModels COMPAS recidivism dataset is loaded from Hugging Face using the \texttt{datasets} library. The provided \texttt{train} and \texttt{test} splits are converted to pandas DataFrames. The \texttt{is\_recid} column is extracted into the outcome arrays, and the test set remains fixed throughout both experiments.
+The iModels COMPAS recidivism dataset is loaded from Hugging Face using the \texttt{datasets} library, where the provided \texttt{train} and \texttt{test} splits are converted to pandas DataFrames. The \texttt{is\_recid} column is extracted into the outcome arrays and the test set remains fixed throughout both experiments.
 
-Unique identifiers are assigned to observations separately within the training and test DataFrames before the ten-fold split. These IDs are retained for matching individual predictions and calculating the evaluation metrics.
+Unique identifiers serving as defendant IDs are assigned to the training and test DataFrames before the ten-fold split. These IDs are retained for matching individual predictions and calculating the evaluation metrics.
 
 The \texttt{is\_recid} and \texttt{defendant\_id} columns are removed from the feature DataFrames. The resulting data objects include \texttt{X\_train} (training data), \texttt{y\_train} (training true outcomes), \texttt{X\_test.joblib} (test data), \texttt{y\_test.joblib} (test true outcomes), \texttt{train\_ids} (training defendant IDs), and \texttt{test\_ids} (test defendant IDs), and saved in the \path{data/} directory as joblib files.
 
-Only \texttt{X\_train} is partitioned using scikit-learn's \texttt{KFold}, with 10 splits, shuffle enabled, and random seed set to 42. Each iteration uses nine folds for training and the remaining fold for validation. The feature rows, outcome values, and validation IDs are selected using the same split indices. The resulting fold-specific datasets, including training features and outcomes and validation features, outcomes, and defendant IDs, are also saved in the \path{data/} directory as joblib files. Stochastic instability loads these files directly rather than generating another partition.
+Only \texttt{X\_train} is partitioned using scikit-learn's \texttt{KFold}, with 10 splits, shuffle enabled, and random seed set to 42. Each iteration uses nine folds for training and the remaining fold for validation. The rows, outcome values, and validation IDs are selected using the same split indices. The resulting fold-specific datasets, including training features and outcomes, and validation tests, outcomes, and defendant IDs, are also saved in the \path{data/} directory as joblib files. Stochastic instability loads these files directly rather than generating another partition.
 
 LR, LSVC, and MLP use standardized inputs, with features centered and rescaled using statistics from the relevant training sample, while RF and XGB do not. In dataset instability, \texttt{StandardScaler} is fitted to each bootstrap sample and applied to the corresponding evaluation sets. Separate scalers are fitted to the original fold training partitions for the reference models. In the stochastic instability experiment, each fold's scaler is fitted once to its fixed training partition and reused across seeds. Scaling uses the saved unstandardized data; the transformed arrays and scaler objects are not saved as separate \texttt{.joblib} files.
 
@@ -566,9 +568,9 @@ For each of the ten training partitions, 100 bootstrap samples are generated fro
 All eight model configurations use seed 42 and are fitted to the same sequence of bootstrap samples.  For fold \texttt{f} and bootstrap run \texttt{b}, the fitted model is saved as \path{models/Dataset/M/Fold_f_Bootstrap_b.joblib}. The configurations are then fitted to the unbootstrapped training partitions with seed 42 to generate reference models for both experiments. These are saved as \path{models/Dataset/M/Fold_f_Original.joblib}. This generates a total of 8,000 bootstrap fits and 80 reference fits.
 
 \item \textbf{Stochastic Instability:}
-Each configuration is fitted ten times to the same training data in each fold, using $S=\{1,\ldots,10\}$ as the model random seed values. Training partitions, feature transformations, and model configurations remain unchanged across these runs. The fitted model for seed \texttt{s} is saved as \path{models/Stochastic/M/Fold_f_Random_Seed_s.joblib}, producing 800 fitted models. The experiment also reads the shared reference models from \path{models/Dataset/M/Fold_f_Original.joblib}.
+Each configuration is fitted ten times to the same training data in each fold, using $S=\{1,\ldots,10\}$ as the model random seed values. Training partitions and model configurations remain unchanged across these runs. The fitted model for seed \texttt{s} is saved as \path{models/Stochastic/M/Fold_f_Random_Seed_s.joblib}, producing 800 fitted models. The experiment also reads the shared reference models from \path{models/Dataset/M/Fold_f_Original.joblib}.
 
-To support repeat execution and reuse of saved models, the stochastic experiment loads the shared partition data and stored model files. During prediction generation, missing reference-probability files are regenerated from the shared reference models.
+To support repeat execution and reuse of saved models, the stochastic experiment loads the shared partition data and stored model files.
 
 \item \textbf{Prediction Generation:}
 Each saved model is loaded to generate predicted recidivism probabilities for its corresponding validation fold and the fixed test set. LR, LSVC, and MLP receive the evaluation inputs transformed with the scaler associated with that fit while RF and XGB receive the unstandardized inputs. For each model fit, the positive-class column returned by \texttt{predict\_proba} is written to fold-specific CSV files as \path{predictions/E/M_Predictions_V_f.csv} where each row corresponds to a defendant, and each column contains predicted recidivism probabilities from one model fit. Row order is preserved across runs so individual predictions can be matched. Bootstrap columns are labeled \texttt{Bootstrap\_1}, \texttt{Bootstrap\_2}, and so on while seed-based columns use \texttt{Random\_Seed\_1}, \texttt{Random\_Seed\_2}, and so on.
@@ -580,9 +582,11 @@ Reference-model probabilities are saved separately in \path{predictions/Original
 The evaluation pipeline loads the saved prediction files from \path{predictions/E/M_Predictions_V_f.csv}, the shared reference-model probabilities from \path{predictions/Original_M_Predictions_V_f.csv}, and the evaluation set defendant IDs from \path{data/val\_ids\_fold\_list.joblib} and \path{data/test\_ids.joblib}. The metrics defined in Section~\ref{sec:method-metrics} are calculated for each model configuration across runs per fold.
 
 \item \textbf{Final Analysis:}
-The final analysis examines dataset and stochastic instability within each model configuration using fold-specific numerical summaries and visualizations. Probability dispersion, reference-based deviations and classification disagreement, and high-risk membership are interpreted separately as they measure different aspects of instability. Cross-model comparisons then examine these patterns alongside predictive performance and racial-group FPR differences. Adapted MRIP estimates, selected-case feature contributions, model structure, and the reviewed studies provide supporting context.
+The final analysis begins by examining dataset and stochastic instability within each model, incorporating the results of the instability, predictive performance, fairness, reliability, and feature contribution metrics. These findings are interpreted alongside each model's structure and relevant literature.
 
-Comparisons are descriptive and do not establish causal relationships or a single overall model ranking. The analysis concludes by discussing the implications and limitations of the observed patterns for RRP within the evaluated data and configurations.
+This is followed by a cross-model comparison to identify differences in the evaluation results and determine which models exhibit greater or lower instability under each experimental condition. The findings from the individual and cross-model analyses are then synthesized to identify overall patterns of model instability and the factors that may contribute to these patterns.
+
+Finally, the implications of the findings for ML-based recidivism risk prediction are discussed.
 \end{enumerate}
 \par\endgroup
 \newpage
