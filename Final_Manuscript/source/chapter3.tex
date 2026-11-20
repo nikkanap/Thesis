@@ -448,7 +448,6 @@ The following metrics provide additional context with regards to racial-group fa
   The implementation uses $\epsilon=0.15$ and $\delta=0.5$, with Euclidean distances calculated after feature standardization. The tolerance requires $\hat{p}(x_j)\leq0.15$ for negative examples and $\hat{p}(x_j)\geq0.85$ for positive examples. Low MRIP indicates few neighbors satisfy this strict tolerance, without necessarily implying poor calibration or performance. Neighborhoods in the 20-dimensional feature space, including binary indicators, may be sparse. Small neighborhoods make estimates sensitive to individual examples; empty neighborhoods are saved as NaN.
 
   MRIP is computed for the first validation defendant per fold and the first fixed test defendant across all folds. Saved rows identify the defendant and fold, with per-run estimates and their mean across defined runs. Test means concern the same defendant evaluated by fold-specific models. 
-  \newpage 
 
   \item \textbf{Feature Contribution: SHAP Analysis} \\
   This method estimates how input features contribute to a model's output for an evaluated instance~\cite{ponce2024practical}. In this study, SHAP values are computed for selected validation and test defendants across model runs. The formula for SHAP analysis is:
@@ -456,7 +455,31 @@ The following metrics provide additional context with regards to racial-group fa
 
   where $p$ is the no.\ of features, $m$ denotes the model and explainer, $ \mathbb{E}_{m}[f_m(X)] $ is the baseline, or average model output calculated using that explainer's reference data, and $ \phi_{j,m}(x) $ represents the contribution of feature $ j $ to the explained output for input $ x $. The output scale depends on the model and explainer used.
 
-  SHAP explains the defendants using each model's training sample with matching preprocessing~\cite{ponce2024practical}. RF and XGBoost use interventional TreeExplainer, while MLP uses KernelExplainer; all three use up to 100 background rows selected with \texttt{random\_state=42}. LR uses LinearExplainer, where its SHAP values explain log-odds, while the other explainers use recidivism probabilities. Calibrated LSVC uses \texttt{shap.Explainer} with \texttt{predict\_proba} and \texttt{seed=42}, automatically selecting PermutationExplainer. Both use the default Independent masker to replace features using 100 reference rows~\cite{shapmasker}. MLP requests \texttt{nsamples=100} and the default \texttt{l1\_reg=num\_features (10)}, without explicitly fixing the feature-subset sampling seed~\cite{shapkernel}. Contributions are interpreted within each model but magnitudes are not compared across models as their output scales and reference distributions differ. These explanations provide context for instability patterns without establishing global or causal explanations.
+  SHAP explains the defendants using each model's training sample with matching preprocessing~\cite{ponce2024practical}.
+
+  \noindent\begin{minipage}{\linewidth}
+  \centering
+  \footnotesize
+  \captionsetup{font=footnotesize,hypcap=false}
+  \captionof{table}{SHAP explainers and reference settings by model}\label{tab:shap-explainer-settings}
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.75cm}@{}}
+  \toprule
+  \textbf{Model} & \textbf{Explainer} & \textbf{Reference and sampling settings} & \textbf{Output scale} \\
+  \midrule
+  RF and XGBoost & Interventional TreeExplainer & Up to 100 background rows selected with \texttt{random\_state=42}. & Recidivism probability \\
+  \addlinespace
+  LR & LinearExplainer & Default Independent masker replaces features using 100 training reference rows~\cite{shapmasker}. & Log-odds \\
+  \addlinespace
+  Calibrated LSVC & PermutationExplainer (automatic) & \texttt{shap.Explainer} uses \texttt{predict\_proba} and \texttt{seed=42}, with the same Independent masker and reference-row settings as LR.\ & Recidivism probability \\
+  \addlinespace
+  MLP & KernelExplainer & Up to 100 background rows selected with \texttt{random\_state=42}; \texttt{nsamples=100} and default \texttt{l1\_reg=num\_features(10)}; Feature-subset sampling seed is not explicitly fixed~\cite{shapkernel}. & Recidivism probability \\
+  \bottomrule
+  \end{tabularx}
+  \end{minipage}\par
+
+  Contributions are interpreted within each model but magnitudes are not compared across models as their output scales and reference distributions differ. These explanations provide context for instability patterns without establishing global or causal explanations.
 
   In the dataset experiment, SHAP variation may reflect changes in the fitted model, bootstrap background, or both. MLP explanations also include approximation variability from Kernel SHAP's sampled feature subsets.
 
