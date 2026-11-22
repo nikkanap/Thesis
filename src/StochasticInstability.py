@@ -2,8 +2,8 @@ import numpy as np
 import os
 import joblib
 import json
-from pathlib import Path
 
+from pathlib import Path
 from sklearn.preprocessing import StandardScaler
 
 from train_model import train_model
