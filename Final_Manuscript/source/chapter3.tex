@@ -153,26 +153,28 @@ Other model parameters not listed in the table retain their library defaults. Fo
 \toprule
 \textbf{Metric Type} & \textbf{Metric Name} & \textbf{What It Measures} & \textbf{Role} \\
 \midrule
-Instability & Per-Defendant Prediction Variability (SD) & Prediction variability across runs & Primary \\
+Instability & Per-Defendant Prediction Variability (SD) & Prediction variability across fits; summarized by Mean Defendant SD & Primary \\
 Instability & Classification Instability Index (CII) & Classification disagreement with the reference model & Primary \\
-Instability & Top-\textit{k} Jaccard similarity & High-risk membership agreement across runs & Primary \\
-Instability & Mean Absolute Prediction Error (MAPE) & Mean absolute deviation from reference-model probabilities & Supporting \\
-Instability & Prediction Instability Plot & Predicted probabilities across fits versus the reference model & Visual \\
-Performance & ROC-AUC & Discrimination & Primary \\
-Performance & Brier score & Squared probability error against observed outcomes & Primary \\
-Performance & ROC-AUC SD and Brier Score SD & Variability in prediction performance & Supporting \\
+Instability & Top-\textit{k} Jaccard similarity & High-risk membership agreement across fits & Primary \\
+Instability & Mean Absolute Prediction Error (MAPE) & Absolute deviation from reference-model probabilities & Supporting \\
+Instability & Prediction instability plot & Repeated-fit probabilities versus the reference model & Visual diagnostic \\
+Instability & SD boxplots; mean probability--SD and CII plots & Individual variability and classification disagreement across risk levels & Visual diagnostic \\
+Performance & Mean ROC-AUC & Discrimination & Primary \\
+Performance & Mean Brier score & Squared probability error against observed outcomes & Primary \\
+Performance & Within-fold ROC-AUC SD and Brier score SD & Variation in discrimination and squared probability error across fits & Supporting \\
 Performance & Per-run Mean Absolute Error (MAE) & Absolute probability error against observed outcomes & Supporting \\
-Performance & Calibration and ROC curves; MAE boxplots & Calibration, discrimination, and outcome-error distributions & Visual \\
+Performance & Mean ROC and pooled calibration curves; MAE boxplots & Discrimination, calibration, and outcome-error distributions & Visual diagnostic \\
 Performance & Accuracy, F1, precision, TPR, and overall FPR & Threshold-based classification performance & Supplementary \\
-Fairness & Racial-group False Positive Rate (FPR) & Racial-group false-positive rates and their differences & Supporting \\
-Reliability & Model Reliability for Individual Prediction (MRIP) & Proportion of held-out neighboring predictions within the error tolerance & Supporting \\
-Feature Contribution & SHAP contributions & Feature contributions to selected model outputs & Supporting analysis \\
-Overview & Radar Plot & Displays how each model performed in each metric type & Visual \\
+Fairness & Racial-group FPRs and maximum FPR gap & Group-specific false positives and differences between groups & Supporting evaluation \\
+Reliability & Adapted MRIP & Fraction of held-out neighboring predictions within the error tolerance & Supporting evaluation \\
+Feature Contribution & Mean absolute SHAP and within-defendant SHAP SD & Contribution magnitude and variation across fits & Supporting evaluation \\
+Feature Contribution & SHAP contribution plots & Local contributions across sampled defendants and fits & Visual diagnostic \\
+Overview & Radar plots & Relative instability, performance, fairness, and MRIP profiles & Summary visualization \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The primary instability measures are Per-Defendant Prediction Variability, CII, and Top-\textit{k} Jaccard similarity. MAPE and Prediction Instability Plots provide supporting detail. Mean ROC-AUC and mean Brier score are the primary performance summaries, with ROC-AUC SD, Brier SD, and Per-run MAE as supporting measures. Threshold-based classification measures are supplementary, while calibration and ROC curves are visual diagnostics. Fairness, adapted MRIP, and SHAP are supporting evaluations. Lastly, radar plots serve as as overviews for all metric areas for each model structure. The following notation is shared across the metric definitions.
+The primary instability measures are Per-Defendant Prediction Variability (SD), CII, and Top-\textit{k} Jaccard similarity. Numerical MAPE is supporting; prediction-instability, SD, and CII plots are visual diagnostics. Mean ROC-AUC and mean Brier score are the primary performance summaries, with within-fold ROC-AUC SD, Brier SD, and per-run MAE as supporting measures. Threshold-based classification measures are supplementary. Fairness, adapted MRIP, and SHAP provide supporting evaluations. Radar plots summarize relative numerical profiles using the procedure defined below. The following notation is shared across the metric definitions.
 
 \begingroup
 \begin{table}[htbp]
@@ -201,7 +203,7 @@ The study uses numerical measures and visual assessments to examine changes in p
 
 \subsubsection{Primary Metrics}
 \begin{itemize}
-\item \textbf{Per-Defendant Prediction Variability}\\
+\item \textbf{Per-Defendant Prediction Variability (SD)}\\
     This study adapts Dusenberry et al.'s approach to measure each defendant's prediction SD across repeated model fits~\cite{dusenberry2020uncertainty}. For defendant $d$ in fold $f$, the SD is:
     \[
     s_{d,f}=\sqrt{\frac{1}{R_f}\sum_{r=1}^{R_f}
@@ -210,13 +212,13 @@ The study uses numerical measures and visual assessments to examine changes in p
     \overline{p}_{d,f}=\frac{1}{R_f}\sum_{r=1}^{R_f}\hat{p}_{d,f}^{(r)}.
     \]
     The denominator $R_f$ is the number of observed runs, with each prediction weighted equally in calculating the SD. Higher values indicate greater movement in a defendant's predicted recidivism probability. 
-    The fold mean of defendant-level SDs is the primary probability-variability summary.
+    The fold mean across defendants is reported as Mean Defendant SD, the primary numerical summary of Per-Defendant Prediction Variability. Tables then average the ten fold summaries.
 
     \textbf{Visualizations}
     Per-Defendant Prediction Variability is displayed using the following visualizations:
     \begin{itemize}
       \item \textbf{Per-Defendant Prediction Variability Boxplots.}
-      The boxplots compare distributions of defendant-level SDs across models within each fold. Their whiskers extend to the 2.5th and 97.5th percentiles and outliers are omitted.
+      The appendix boxplots compare distributions of defendant-level SDs across all eight configurations and ten folds. Their whiskers extend to the 2.5th and 97.5th percentiles and outliers are omitted.
 
       \item \textbf{Mean Predicted Probability vs.\  SD Plot.}
       This follows Dusenberry et al.'s mean-versus-SD scatter plot visualization for individual predictions across trained models~\cite{dusenberry2020uncertainty}. Each defendant is a point at $\left(\overline{p}_{d,f},\;s_{d,f}\right)$, where $\overline{p}_{d,f}$ is the mean probability, and $s_{d,f}$ is the \textit{per-defendant prediction variability}. The plot shows which average risk levels have larger prediction spread. Colors distinguish observed recidivists from non-recidivists.
@@ -281,17 +283,16 @@ The study uses numerical measures and visual assessments to examine changes in p
     \qquad
     \overline{\mathrm{MAPE}}_f=\frac{1}{D_f}\sum_{d=1}^{D_f}\mathrm{MAPE}_{d,f}.
     \]
-    Higher MAPE values indicate greater absolute deviation from the reference-model probability. MAPE is retained as a supplementary numerical summary.
+    Higher MAPE values indicate greater absolute deviation from the reference-model probability. MAPE is retained as a supporting numerical measure of prediction deviation from the reference model.
 
 \item \textbf{Prediction Instability Plot}\\
-    This visual assessment follows Riley and Collins' comparison of bootstrap-model and reference predictions~\cite{riley2023stability}. A scatter plot is produced for each model configuration, fold, and evaluation set in both experiments. Each defendant contributes one point per run at $\left(\hat{p}_{d,f}^{\mathrm{ref}},\;\hat{p}_{d,f}^{(r)}\right)$, where $\hat{p}_{d,f}^{\mathrm{ref}}$ is the predicted recidivism probability from the reference model. The diagonal $y=x$ represents agreement; departures show prediction changes, while vertical spread shows instability across repeated fits. This study adds median lines and shaded 25th--75th percentile bands across 10 approximately equal-sized bins.
+    This visual assessment follows Riley and Collins' comparison of bootstrap-model and reference predictions~\cite{riley2023stability}. A scatter plot is produced for each model configuration, fold, and evaluation set in both experiments. Each defendant contributes one point per run at $\left(\hat{p}_{d,f}^{\mathrm{ref}},\;\hat{p}_{d,f}^{(r)}\right)$, where $\hat{p}_{d,f}^{\mathrm{ref}}$ is the predicted recidivism probability from the reference model. The diagonal $y=x$ represents agreement; departures show prediction changes, while vertical spread for a given defendant shows instability across repeated fits. This study adds median lines and shaded 25th--75th percentile bands across 10 approximately equal-sized bins. These bands pool defendants and fits within bins, rather than forming within-defendant intervals. 
     
 \end{itemize}
 \newpage
 
 \subsection{Predictive Performance Metrics}
 \begin{itemize}
-  \newpage
   \item \textbf{ROC-AUC}\\
     ROC-AUC measures discrimination across classification thresholds, with higher values indicating better performance~\cite{fawcett2006roc}.
 
@@ -311,7 +312,7 @@ The study uses numerical measures and visual assessments to examine changes in p
     \left(\mathrm{AUC}_{e,f,r}-\overline{\mathrm{AUC}}_{e,f}\right)^2}.
     \end{aligned}
     \]
-    where the mean summarizes discrimination and the SD reflects performance variability, with higher SD values indicating greater variability. Results remain separate by fold and evaluation set. Similar ROC-AUC values across runs do not necessarily imply consistent individual predictions.
+    where the mean summarizes discrimination and the SD reflects performance variability. Results remain separate by fold and evaluation set.
 
     \textbf{Visualization: Mean ROC Curve.}
       Following Fawcett's vertical averaging approach~\cite{fawcett2006roc}, run-specific TPRs are interpolated onto common FPR values $u$ and averaged:
@@ -319,7 +320,8 @@ The study uses numerical measures and visual assessments to examine changes in p
       \overline{\mathrm{TPR}}_f(u)=\frac{1}{R_f}
       \sum_{r=1}^{R_f}\widetilde{\mathrm{TPR}}_{r,f}(u).
       \]
-      Here $\widetilde{\mathrm{TPR}}_{r,f}(u)$ is the interpolated TPR.\ This study uses 100 equally spaced FPR values from 0 to 1, with separate curves per model, fold, and evaluation set. Legends report the mean and sample SD of individual run AUCs. The mean AUC need not equal the area of the averaged curve.
+      Here $\widetilde{\mathrm{TPR}}_{r,f}(u)$ is the interpolated TPR.\ This study uses 100 equally spaced FPR values from 0 to 1, with separate curves per model, fold, and evaluation set. The mean AUC need not equal the area of the averaged curve.
+  \clearpage
 
   \item \textbf{Brier Score}\\
     The Brier score measures probabilistic prediction error as the mean squared difference between predicted recidivism probabilities and observed outcomes~\cite{rufibach2010use}.  The score is calculated for each run within each fold and evaluation set. The Brier score for run $r$ is:
@@ -410,24 +412,22 @@ The following evaluations provide complementary perspectives on model behavior t
 
 \begin{itemize}
   \item \textbf{Fairness: Racial-Group False Positive Rate}\\
-  This metric compares false positive rates across racial groups, which ProPublica used in their analysis~\cite{propublica2016analysis}.  A false positive refers to a defendant who is predicted to recidivate but does not. Comparing these rates with instability metrics provides a descriptive examination of whether larger model instability accompanies wider observed group error rate differences. The present implementation reports each group's FPR and the maximum-minus-minimum FPR gap.
+  This metric compares false positive rates across racial groups, which ProPublica used in their analysis~\cite{propublica2016analysis}.
 
   For each model run $r$, fold $f$, and racial group $g$, predicted probabilities are converted to binary classifications using the fixed threshold $0.5$. The group false positive rate is:
   \[
   FPR_{g,r,f} = \frac{FP_{g,r,f}}{FP_{g,r,f} + TN_{g,r,f}},
   \]
-  where $FP_{g,r,f}$ and $TN_{g,r,f}$ are counted among defendants in group $g$ whose observed outcome is no recidivism. The number of such defendants is also recorded for each group and fold. If a group has no observed non-recidivists in a fold, its FPR is undefined for that fold and run.
+  where $FP_{g,r,f}$ and $TN_{g,r,f}$ denote the false positive and true negative counts for group $g$, respectively. Their sum is recorded for each group and fold. The FPR is undefined when this sum is zero.
 
-  Since this study evaluates multiple racial groups, the across-group disparity for run $r$ in fold $f$ is the difference between the highest and lowest defined group FPRs:
+  Since this study evaluates multiple racial groups, the across-group FPR gap is calculated as:
   \[
   \Delta FPR_{r,f} = \max_{g \in \mathcal{G}_{r,f}} FPR_{g,r,f} - \min_{g \in \mathcal{G}_{r,f}} FPR_{g,r,f},
   \]
-  where $\mathcal{G}_{r,f}$ contains groups with a defined FPR for that run and fold. The disparity is undefined when fewer than two groups have a defined FPR.\@ Larger $\Delta FPR$ values indicate a wider difference between the highest and lowest group FPRs; values closer to zero indicate more similar FPRs across groups. The FPR gap is calculated separately for each run, after which its mean and sample SD are computed across runs.
-
-  Small non-recidivist denominators can make a single changed classification dominate the gap. Accordingly, group-specific denominators are examined alongside FPR values to support their interpretation.
+  where $\mathcal{G}_{r,f}$ contains groups with a defined FPR for that run and fold. The disparity is undefined when fewer than two groups have a defined FPR.\@ Higher $\Delta FPR$ values indicate a wider difference between the highest and lowest group FPRs; values closer to zero indicate more similar FPRs across groups.
 
   \item \textbf{Reliability: Model Reliability for Individual Prediction}\\
-  Zhang and Bose~\cite{zhang2024reliability} define MRIP as the probability that absolute prediction error falls within a tolerance $\epsilon$ for inputs with features similar to $x_d$. Their two-stage regression framework separates outcome-model training from held-out MRIP estimation and subsequently trains a separate model to predict MRIP.\ This study uses a direct neighborhood approximation adapted to binary outcomes, without the second model. Its reference pool contains the corresponding fold's held-out validation observations.
+  Zhang and Bose~\cite{zhang2024reliability} define MRIP as the probability that absolute prediction error falls within a tolerance $\epsilon$ for inputs with features similar to $x_d$. This study adapts their framework to binary outcomes using a direct neighborhood approximation without training a separate MRIP model.
 
   Let $\mathcal{D}_{\mathrm{ref},f}$ contain these validation reference observations, indexed by defendant. For a validation query, its own observation is excluded before calculating the neighborhood. Standardization $S_{r,f}(\cdot)$ is fitted only to the model's bootstrap training sample (dataset instability) or fixed training partition (stochastic instability). The selected defendant's neighborhood is:
   \[
@@ -440,17 +440,17 @@ The following evaluations provide complementary perspectives on model behavior t
   \sum_{j\in\mathcal{N}_{\delta,r,f}(x_d)}
   \mathbf{1}\left(\left|y_j-\hat{p}_{r,f}(x_j)\right|\leq\epsilon\right).
   \]
-   Here $y_j\in\{0,1\}$ is the observed outcome, $\hat{p}_{r,f}(x_j)$ is the predicted probability, and $\mathbf{1}(\cdot)$ is the indicator function. The estimate is the fraction of neighboring held-out validation observations with absolute prediction error within the tolerance. The exclusion $j\ne d$ refers to defendant identity; validation and fixed-test identifiers belong to separate source datasets. The reference observations are not bootstrapped.
+  where $y_j\in\{0,1\}$ is the observed outcome, $\hat{p}_{r,f}(x_j)$ is the predicted probability, and $\mathbf{1}(\cdot)$ is the indicator function. The estimate represents the fraction of neighboring observations whose absolute prediction errors satisfy the tolerance.
 
-  The implementation uses $\epsilon=0.15$ and $\delta=0.5$, with Euclidean distances calculated after feature standardization. The tolerance requires $\hat{p}(x_j)\leq0.15$ for negative examples and $\hat{p}(x_j)\geq0.85$ for positive examples. Low MRIP indicates few neighbors satisfy this strict tolerance, without necessarily implying poor calibration or performance. Neighborhoods in the 20-dimensional feature space, including binary indicators, may be sparse. Small neighborhoods make estimates sensitive to individual examples; empty neighborhoods are saved as NaN.
+  The implementation uses $\epsilon=0.15$ and $\delta=0.5$, with Euclidean distances calculated after feature standardization. The tolerance requires $\hat{p}(x_j)\leq0.15$ for negative examples and $\hat{p}(x_j)\geq0.85$ for positive examples. Neighborhood sparsity in the 20-dimensional feature space may make MRIP estimates sensitive to individual observations. Empty neighborhoods are saved as NaN.
 
-  MRIP is computed for every validation defendant in each fold and every fixed test defendant across folds. Saved rows identify the defendant and fold, with per-run estimates and their mean across defined runs.
+  MRIP is computed for every validation defendant in each fold and every fixed test defendant across folds.
 
   \item \textbf{Feature Contribution: SHAP Analysis} \\
-  This method estimates how input features contribute to a model's output for an evaluated instance~\cite{ponce2024practical}. For each validation fold and the fixed test set, 20 defendants are sampled without replacement using outcome-stratified \texttt{StratifiedShuffleSplit} with \texttt{random\_state=42}. Selected row positions retain source order and are shared across configurations and both experiments; the same test sample is reused across folds. The formula for SHAP analysis is:
+  This method estimates how input features contribute to a model's output for an evaluated instance~\cite{ponce2024practical}. For each validation fold and the fixed test set, 20 defendants are sampled without replacement using outcome-stratified \texttt{StratifiedShuffleSplit} with \texttt{random\_state=42}. The formula for SHAP analysis is:
   \[ f_m(x) = \mathbb{E}_{m}[f_m(X)] + \sum_{j=1}^{p} \phi_{j,m}(x) \]
 
-  where $p$ is the no.\ of features, $m$ denotes the model and explainer, $ \mathbb{E}_{m}[f_m(X)] $ is the baseline, or average model output calculated using that explainer's reference data, and $ \phi_{j,m}(x) $ represents the contribution of feature $ j $ to the explained output for input $ x $. The output scale depends on the model and explainer used.
+  where $p$ is the no.\ of features, $m$ denotes the model and explainer, $ \mathbb{E}_{m}[f_m(X)] $ is the baseline, or average model output calculated using that explainer's reference data, and $ \phi_{j,m}(x) $ represents the contribution of feature $ j $ to the explained output for input $ x $.
 
   SHAP values explain model outputs for selected defendants using reference data from the corresponding model's training sample, with the same preprocessing applied during fitting~\cite{ponce2024practical}.
 
@@ -476,9 +476,7 @@ The following evaluations provide complementary perspectives on model behavior t
   \end{tabularx}
   \end{minipage}\par
 
-  Feature contributions are interpreted within each model. Their magnitudes are not compared directly across models because the explained output scales and reference distributions differ. These explanations provide context for instability patterns without establishing global or causal explanations.
-
-  In the dataset experiment, SHAP variation may reflect changes in the fitted model, bootstrap background, or both. MLP explanations also include approximation variability from Kernel SHAP's sampled feature subsets.
+  Feature-contribution magnitudes are interpreted within each model due to differences in output scales and reference distributions. Under dataset instability, SHAP variation may reflect changes in both the fitted model and its reference data. MLP explanations also include approximation variability from Kernel SHAP's sampled feature subsets.
 
   The implementation reports the signed mean contribution of each feature for each selected defendant:
   \[
@@ -496,12 +494,23 @@ The following evaluations provide complementary perspectives on model behavior t
   Mean absolute contributions average $|\phi_{j,m,d,e,f}^{(r)}|$ across the selected defendants and all runs. They summarize contribution magnitude, whereas $\overline{s}_{\phi,j,m,e,f}$ summarizes within-defendant variation.
 
   \textbf{Visualization: SHAP Contribution Plot.}
-    This visualization combines contributions from all selected defendants and repeated fits~\cite{ponce2024practical}. Each point represents one defendant--run contribution at:
-  \[
-  \left(\phi_{j,m,d,e,f}^{(r)},\;j\right).
-  \]
-  The horizontal position is feature $j$'s contribution, and the vertical position identifies the feature. Thus, the plotted spread includes differences between defendants and across fits. Feature rows are ordered by mean absolute contribution, averaged across configurations for off/on comparisons. Detailed model plots show up to 15 features and consolidated overviews show eight per family. The within-defendant SD above separates repeated-fit variation from between-defendant differences.
+    Each point represents a feature's SHAP contribution for a selected defendant in one run~\cite{ponce2024practical}. The plotted spread reflects both between-defendant and across-run variation. Features are ordered by mean absolute contribution, averaged across configurations for off/on comparisons.
 \end{itemize}
+\newpage
+
+\subsection{Radar Plot Summaries}\label{sec:method-radars}
+Radar plots compare the eight configurations using test-set summaries, with dataset and stochastic experiments scaled separately. For each numerical component, let $x_c$ be configuration $c$'s value and $x_{\min}$ and $x_{\max}$ the smallest and largest values across configurations in that experiment. When $x_{\max}>x_{\min}$, the plotted value is:
+\[
+z_c=\begin{cases}
+\dfrac{x_c-x_{\min}}{x_{\max}-x_{\min}}, & \text{if higher values are preferable},\\[6pt]
+\dfrac{x_{\max}-x_c}{x_{\max}-x_{\min}}, & \text{if lower values are preferable}.
+\end{cases}
+\]
+A constant component receives $0.5$ for every configuration. Larger plotted values indicate more favorable observed results under the selected criteria, with $1$ denoting the best value among the configurations compared. Scores are relative and are not directly comparable between experiments.
+
+The overview radar has four axes. Performance averages normalized mean ROC-AUC and mean Brier score; stability averages normalized Mean Defendant SD, mean CII, and Top-10\% Jaccard. Reliability uses adapted MRIP, and fairness uses the reversed mean maximum racial-group FPR gap. Components receive equal weight within each axis after normalization. The four axes are not combined into an overall score, and SHAP is evaluated separately.
+
+The instability radar displays Mean Defendant SD, mean CII, Top-10\% Jaccard, and numerical MAPE as four separate spokes. The performance radar displays mean ROC-AUC, mean Brier score, their within-fold run SDs, per-run MAE, and the five supplementary classification measures. These separate metric spokes use the same normalization and direction rules and are not averaged into a composite score. Calibration and SHAP retain their respective visual diagnostics.
 \newpage
 
 \section{Tools}
