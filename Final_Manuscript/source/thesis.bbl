@@ -1,33 +1,25 @@
 \begin{thebibliography}{10}
 
-\bibitem{samsa2014}
-State v. samsa.
-\newblock Wisconsin Court of Appeals, District III, 2014.
-\newblock Appeal No. 2013AP2535-CR.
-
-\bibitem{loomis2016}
-State v. loomis, 881 n.w.2d 749 (wis. 2016).
-\newblock Wisconsin Supreme Court, 2016.
-\newblock Case No. 2015AP000157-CR.
-
 \bibitem{badillo2020introduction}
 Solveig Badillo, Balazs Banfai, Fabian Birzele, Iakov~I Davydov, Lucy
   Hutchinson, Tony Kam-Thong, Juliane Siebourg-Polster, Bernhard Steiert, and
   Jitao~David Zhang.
 \newblock An introduction to machine learning.
-\newblock {\em Clinical pharmacology \& therapeutics}, 107(4):871--885, 2020.
+\newblock {\em Clinical Pharmacology \& Therapeutics}, 107(4):871--885, 2020.
 
 \bibitem{bonta2007risk}
 James Bonta and Donald~A Andrews.
 \newblock Risk-need-responsivity model for offender assessment and
   rehabilitation.
-\newblock {\em Rehabilitation}, 6(1):1--22, 2007.
+\newblock Technical Report 2007-06, Public Safety Canada, Ottawa, 2007.
+\newblock
+  \url{https://www.publicsafety.gc.ca/cnt/rsrcs/pblctns/rsk-nd-rspnsvty/index-en.aspx}.
 
 \bibitem{cavus2025transparent}
 Muhammed Cavus, Muhammed~Nurullah Benli, Usame Altuntas, Mahmut Sari, Huseyin
   Ayan, and Yusuf~Furkan Ugurluoglu.
-\newblock Transparent and bias-resilient ai framework for recidivism prediction
-  using deep learning and clustering techniques in criminal justice.
+\newblock Transparent and bias-resilient {AI} framework for recidivism
+  prediction using deep learning and clustering techniques in criminal justice.
 \newblock {\em Applied Soft Computing}, 176:113160, 2025.
 
 \bibitem{circo2025open}
@@ -48,8 +40,8 @@ A.~Feder Cooper, Katherine Lee, Madiha~Zahrah Choksi, Solon Barocas,
 \bibitem{corbett2017algorithmic}
 Sam Corbett-Davies, Emma Pierson, Avi Feller, Sharad Goel, and Aziz Huq.
 \newblock Algorithmic decision making and the cost of fairness.
-\newblock In {\em Proceedings of the 23rd acm sigkdd international conference
-  on knowledge discovery and data mining}, pages 797--806, 2017.
+\newblock In {\em Proceedings of the 23rd {ACM SIGKDD} International Conference
+  on Knowledge Discovery and Data Mining}, pages 797--806, 2017.
 
 \bibitem{d2022underspecification}
 Alexander D'Amour, Katherine Heller, Dan Moldovan, Ben Adlam, Babak Alipanahi,
@@ -61,14 +53,15 @@ Alexander D'Amour, Katherine Heller, Dan Moldovan, Ben Adlam, Babak Alipanahi,
 
 \bibitem{dieterich2016compas}
 William Dieterich, Christina Mendoza, and Tim Brennan.
-\newblock Compas risk scales: Demonstrating accuracy equity and predictive
+\newblock {COMPAS} risk scales: Demonstrating accuracy equity and predictive
   parity.
-\newblock {\em Northpointe Inc}, 7(4):1--36, 2016.
+\newblock Technical report, Northpointe, Inc., Research Department, Traverse
+  City, MI, 2016.
 
 \bibitem{dressel2018accuracy}
 Julia Dressel and Hany Farid.
 \newblock The accuracy, fairness, and limits of predicting recidivism.
-\newblock {\em Science advances}, 4(1):eaao5580, 2018.
+\newblock {\em Science Advances}, 4(1):eaao5580, 2018.
 
 \bibitem{dusenberry2020uncertainty}
 Michael~W. Dusenberry, Dustin Tran, Edward Choi, Jonas Kemp, Jeremy Nixon,
@@ -80,8 +73,8 @@ Michael~W. Dusenberry, Dustin Tran, Edward Choi, Jonas Kemp, Jeremy Nixon,
 
 \bibitem{duwe2014development}
 Grant Duwe.
-\newblock The development, validity, and reliability of the minnesota screening
-  tool assessing recidivism risk (mnstarr).
+\newblock The development, validity, and reliability of the {Minnesota}
+  screening tool assessing recidivism risk ({MnSTARR}).
 \newblock {\em Criminal Justice Policy Review}, 25(5):579--613, 2014.
 
 \bibitem{duwe2017out}
@@ -90,15 +83,9 @@ Grant Duwe and KiDeuk Kim.
   supervised learning algorithms to predict recidivism.
 \newblock {\em Criminal Justice Policy Review}, 28(6):570--600, 2017.
 
-\bibitem{efron2000bootstrap}
-Bradley Efron.
-\newblock The bootstrap and modern statistics.
-\newblock {\em Journal of the American Statistical Association},
-  95(452):1293--1296, 2000.
-
 \bibitem{fawcett2006roc}
 Tom Fawcett.
-\newblock An introduction to roc analysis.
+\newblock An introduction to {ROC} analysis.
 \newblock {\em Pattern Recognition Letters}, 27(8):861--874, 2006.
 
 \bibitem{flores2016false}
@@ -106,7 +93,7 @@ Anthony~W Flores, Kristin Bechtel, and Christopher~T Lowenkamp.
 \newblock False positives, false negatives, and false analyses: A rejoinder to
   machine bias: There's software used across the country to predict future
   criminals. and it's biased against blacks.
-\newblock {\em Fed. Probation}, 80:38, 2016.
+\newblock {\em Federal Probation}, 80:38, 2016.
 
 \bibitem{greene2022forks}
 Travis Greene, Galit Shmueli, Jan Fell, Ching-Fu Lin, and Han-Wei Liu.
@@ -117,7 +104,7 @@ Travis Greene, Galit Shmueli, Jan Fell, Ching-Fu Lin, and Han-Wei Liu.
 
 \bibitem{han2022xgboost}
 Timothy Han.
-\newblock Recidivism forecasting using xgboost.
+\newblock Recidivism forecasting using {XGBoost}.
 \newblock Technical Report 305033, National Institute of Justice (NIJ)
   Recidivism Forecasting Challenge, July 2022.
 \newblock Winning Paper, National Criminal Justice Reference Service.
@@ -126,13 +113,13 @@ Timothy Han.
 Moritz Hardt, Ben Recht, and Yoram Singer.
 \newblock Train faster, generalize better: Stability of stochastic gradient
   descent.
-\newblock In {\em International conference on machine learning}, pages
+\newblock In {\em International Conference on Machine Learning}, pages
   1225--1234. PMLR, 2016.
 
 \bibitem{helmus2015stability}
 Leslie-Maaike Helmus and David Thornton.
 \newblock Stability and predictive and incremental accuracy of the individual
-  items of static-99r and static-2002r in predicting sexual recidivism: A
+  items of {Static-99R} and {Static-2002R} in predicting sexual recidivism: A
   meta-analysis.
 \newblock {\em Criminal Justice and Behavior}, 42(9):917--937, 2015.
 
@@ -169,18 +156,18 @@ Olha Kovalchuk, Mikolaj Karpinski, Serhiy Banakh, Mykhailo Kasianchuk, Ruslan
 \newblock {\em Information}, 14(3):161, 2023.
 
 \bibitem{propublica2016analysis}
-J.~Larson, S.~Mattu, L.~Kirchner, and J.~Angwin.
-\newblock How we analyzed the compas recidivism algorithm.
+Jeff Larson, Surya Mattu, Lauren Kirchner, and Julia Angwin.
+\newblock How we analyzed the {COMPAS} recidivism algorithm.
 \newblock
-  \url{https://www.propublica.org/ARTICLE/how-we-analyzed-the-compas-recidivism-algorithm},
+  \url{https://www.propublica.org/article/how-we-analyzed-the-compas-recidivism-algorithm},
   May 2016.
-\newblock ProPublica, Accessed: 2026-04-04.
+\newblock ProPublica, Accessed: 2026-11-23.
 
 \bibitem{liu2019beyond}
 Han-Wei Liu, Ching-Fu Lin, and Yu-Jie Chen.
-\newblock Beyond state v loomis: Artificial intelligence, government
+\newblock Beyond {State v. Loomis}: Artificial intelligence, government
   algorithmization and accountability.
-\newblock {\em International journal of law and information technology},
+\newblock {\em International Journal of Law and Information Technology},
   27(2):122--141, 2019.
 
 \bibitem{lopez2022instability}
@@ -204,25 +191,25 @@ Charles Marx, Flavio Calmon, and Berk Ustun.
 \newblock Accessed: 2026-11-08.
 
 \bibitem{northpointe2015practitioner}
-I~Northpointe.
-\newblock Practitioner’s guide to compas core, 2015.
+{Northpointe, Inc.}
+\newblock {\em Practitioner's Guide to {COMPAS} Core}, 2015.
 
 \bibitem{ozkan2017predicting}
 Turgut Ozkan.
-\newblock Predicting recidivism through machine learning.
-\newblock 2017.
+\newblock {\em Predicting recidivism through machine learning}.
+\newblock {Ph.D.} dissertation, The University of Texas at Dallas, 2017.
 
 \bibitem{ponce2024practical}
 Ana~Victoria Ponce-Bobadilla, Vanessa Schmitt, Corinna~S Maier, Sven Mensing,
   and Sven Stodtmann.
-\newblock Practical guide to shap analysis: Explaining supervised machine
+\newblock Practical guide to {SHAP} analysis: Explaining supervised machine
   learning model predictions in drug development.
-\newblock {\em Clinical and translational science}, 17(11):e70056, 2024.
+\newblock {\em Clinical and Translational Science}, 17(11):e70056, 2024.
 
 \bibitem{rajendran2021predicting}
 Suraj Rajendran and Prathic Sundararajan.
 \newblock Predicting criminal recidivism using specialized feature engineering
-  and xgboost.
+  and {XGBoost}.
 \newblock {\em CrimRxiv}, 2021.
 
 \bibitem{riley2023stability}
@@ -233,8 +220,8 @@ Richard~D Riley and Gary~S Collins.
 
 \bibitem{rufibach2010use}
 Kaspar Rufibach.
-\newblock Use of brier score to assess binary predictions.
-\newblock {\em Journal of clinical epidemiology}, 63(8):938--939, 2010.
+\newblock Use of {Brier} score to assess binary predictions.
+\newblock {\em Journal of Clinical Epidemiology}, 63(8):938--939, 2010.
 
 \bibitem{sklearnlinearsvc}
 {scikit-learn developers}.
@@ -276,6 +263,16 @@ Ashwin Singh and Carlos Castillo.
 \newblock {\em arXiv preprint arXiv:2606.02198}, 2026.
 \newblock Preprint; version 2, 11 August 2026.
 
+\bibitem{loomis2016}
+{State v. Loomis, 881 N.W.2d 749 (Wis. 2016)}.
+\newblock Wisconsin Supreme Court, 2016.
+\newblock Case No. 2015AP000157-CR.
+
+\bibitem{samsa2014}
+{State v. Samsa}.
+\newblock Wisconsin Court of Appeals, District III, 2014.
+\newblock Appeal No. 2013AP2535-CR.
+
 \bibitem{sun2015stability}
 Wei Sun.
 \newblock {\em Stability of machine learning algorithms}.
@@ -284,9 +281,9 @@ Wei Sun.
 \bibitem{tolan2019machine}
 Song{\"u}l Tolan, Marius Miron, Emilia G{\'o}mez, and Carlos Castillo.
 \newblock Why machine learning may lead to unfairness: Evidence from risk
-  assessment for juvenile justice in catalonia.
-\newblock In {\em Proceedings of the seventeenth international conference on
-  artificial intelligence and law}, pages 83--92, 2019.
+  assessment for juvenile justice in {Catalonia}.
+\newblock In {\em Proceedings of the Seventeenth International Conference on
+  Artificial Intelligence and Law}, pages 83--92, 2019.
 
 \bibitem{tollenaar2013method}
 Nikolaj Tollenaar and Peter~GM van~der Heijden.
@@ -300,18 +297,18 @@ Guido~Vittorio Travaini, Federico Pacchioni, Silvia Bellumore, Marta Bosia, and
   Francesco De~Micco.
 \newblock Machine learning and criminal justice: A systematic review of
   advanced methodology for recidivism risk prediction.
-\newblock {\em International journal of environmental research and public
-  health}, 19(17):10594, 2022.
+\newblock {\em International Journal of Environmental Research and Public
+  Health}, 19(17):10594, 2022.
 
 \bibitem{trick2023normative}
 Susanne Trick, Constantin~A. Rothkopf, and Frank J{\"a}kel.
-\newblock A normative model for bayesian combination of subjective probability
-  estimates.
+\newblock A normative model for {Bayesian} combination of subjective
+  probability estimates.
 \newblock {\em Judgment and Decision Making}, 18:e40, 2023.
 
 \bibitem{van2022predicting}
 Gijs Van~Dijck.
-\newblock Predicting recidivism risk meets ai act.
+\newblock Predicting recidivism risk meets {AI Act}.
 \newblock {\em European Journal on Criminal Policy and Research},
   28(3):407--423, 2022.
 
@@ -323,8 +320,8 @@ Christina Wadsworth, Francesca Vera, and Chris Piech.
 
 \bibitem{won2019recidivism}
 Ha-Ram Won, Jae-Seung Shim, and Hyunchul Ahn.
-\newblock A recidivism prediction model based on xgboost considering asymmetric
-  error costs.
+\newblock A recidivism prediction model based on {XGBoost} considering
+  asymmetric error costs.
 \newblock {\em Journal of Intelligence and Information Systems},
   25(1):127--137, 2019.
 
