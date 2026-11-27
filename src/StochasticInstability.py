@@ -220,8 +220,9 @@ class StochasticInstability:
 
                 records = []
                 for fold_id in range(1, self.no_of_folds + 1):
-                    X_ref = self.X_train_split_list[fold_id-1]
-                    y_ref = self.y_train_split_list[fold_id-1]
+                    X_fit = self.X_train_split_list[fold_id-1]
+                    X_ref = self.X_val_list[fold_id-1]
+                    y_ref = self.y_val_list[fold_id-1]
                     
                     eval_ids = (
                         self.val_ids_fold_list[fold_id-1]
@@ -250,7 +251,10 @@ class StochasticInstability:
                             model_name,
                             model,
                             fold_id,
-                            random_seed
+                            random_seed,
+                            X_fit=X_fit,
+                            reference_ids=self.val_ids_fold_list[fold_id-1],
+                            exclude_self=eval_name == 'Validation',
                         ))
 
                 csv_path = f'{mrip_dir}/MRIP_{model_name}_{eval_name}.csv'

@@ -361,8 +361,9 @@ class DatasetInstability:
                             f'Bootstrap {b}/{NO_OF_BOOTSTRAPS}',
                             end='\r'
                         )
-                        X_ref = self.X_boot_list[fold_id-1][b-1]
-                        y_ref = self.y_boot_list[fold_id-1][b-1]
+                        X_fit = self.X_boot_list[fold_id-1][b-1]
+                        X_ref = self.X_val_list[fold_id-1]
+                        y_ref = self.y_val_list[fold_id-1]
                         
                         model = jla.get_model(self.models_dir, model_name, fold_id, b, 'Bootstrap')
 
@@ -374,7 +375,10 @@ class DatasetInstability:
                             model_name,
                             model,
                             fold_id,
-                            b
+                            b,
+                            X_fit=X_fit,
+                            reference_ids=self.val_ids_fold_list[fold_id-1],
+                            exclude_self=eval_name == 'Validation',
                         ))
                     print()
 
