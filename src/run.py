@@ -1,6 +1,8 @@
 import numpy as np
 import logging
 import warnings
+import os
+from pathlib import Path
 from sklearn.model_selection import KFold
 
 # Hide SHAP warnings while retaining error messages.
@@ -11,6 +13,8 @@ warnings.filterwarnings('ignore', message=r'The NumPy global RNG was seeded by c
 from DatasetInstability import DatasetInstability
 from StochasticInstability import StochasticInstability
 from init_dataset import init_dataset
+from post_metrics import Chapter4Results
+
 import joblib_actions as jla
 import directory as dir
 
@@ -73,23 +77,29 @@ def get_k_split_data(X_train, y_train, train_ids):
             'val_ids_fold_list': val_ids_fold_list
         }
         
-# Main program starts here
-answer = input("Force restart training data? (y/n): ")
-print()
-force_reset_data = answer.strip().lower() == 'y'
+# Runs the experiments and then recreates the combined manuscript results.
+def main():
+    os.chdir(Path(__file__).resolve().parent)
+    answer = input("Force restart training data? (y/n): ")
+    print()
+    force_reset_data = answer.strip().lower() == 'y'
 
-if force_reset_data:
-    # Overwrite experiment files
-    dataset = init_dataset()
-    dir.clear_nested(DATA_DIR)
-    init_data_dict(dataset, force_reset_data)
+    if force_reset_data:
+        # Overwrite experiment files
+        dataset = init_dataset()
+        dir.clear_nested(DATA_DIR)
+        init_data_dict(dataset, force_reset_data)
 
-    split_data = get_k_split_data(
-        dataset['X_train'], 
-        dataset['y_train'], 
-        dataset['train_ids']
-    )
-    init_data_dict(split_data, force_reset_data)
+        split_data = get_k_split_data(
+            dataset['X_train'], 
+            dataset['y_train'], 
+            dataset['train_ids']
+        )
+        init_data_dict(split_data, force_reset_data)
 
-dsi = DatasetInstability(NO_OF_FOLDS, force_reset_data)
-sti = StochasticInstability(NO_OF_FOLDS, force_reset_data)
+    dsi = DatasetInstability(NO_OF_FOLDS, force_reset_data)
+    sti = StochasticInstability(NO_OF_FOLDS, force_reset_data)
+    Chapter4Results().recreate()
+
+if __name__ == '__main__':
+    main()
