@@ -244,3 +244,5 @@ src_randomness_on/metrics/
 src_randomness_on/data/
 src_randomness_on/models/Dataset/
 src_randomness_on/models/Stochastic/
+
+tests/
