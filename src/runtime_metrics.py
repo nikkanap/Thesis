@@ -23,6 +23,82 @@ def _evaluation_ids(X_eval, eval_ids):
 # MODEL RELIABILITY FOR INDIVIDUAL PREDICTION (MRIP)
 # ==================================================
 
+# Finds held-out reference neighbors using scaling fitted only to the training data.
+def heldout_mrip_neighborhoods(
+    X_fit,
+    X_reference,
+    X_eval,
+    reference_ids,
+    eval_ids,
+    *,
+    exclude_self=False
+):
+    reference_ids = _evaluation_ids(X_reference, reference_ids)
+    eval_ids = _evaluation_ids(X_eval, eval_ids)
+
+    scaler = StandardScaler()
+    scaler.fit(X_fit)
+    reference_scaled = scaler.transform(X_reference)
+    eval_scaled = scaler.transform(X_eval)
+
+    nn = NearestNeighbors(radius=MRIP_DELTA)
+    nn.fit(reference_scaled)
+    neighborhoods = nn.radius_neighbors(eval_scaled, return_distance=False)
+
+    # Exclude the same defendant by ID, while retaining other defendants with matching features.
+    if exclude_self:
+        filtered_neighborhoods = []
+        for indices, defendant_id in zip(neighborhoods, eval_ids):
+            other_defendants = reference_ids[indices] != defendant_id
+            filtered_neighborhoods.append(indices[other_defendants])
+        neighborhoods = filtered_neighborhoods
+
+    return neighborhoods, scaler, reference_scaled
+
+
+# Calculates the fraction of held-out neighbors whose prediction errors meet the MRIP tolerance.
+def heldout_mrip_values(neighborhoods, y_reference, reference_probabilities):
+    y = np.asarray(y_reference).ravel()
+    probabilities = np.asarray(reference_probabilities, dtype=float)
+    single_column = probabilities.ndim == 1
+
+    # Treat one set of predictions as a single column during the calculation.
+    if single_column:
+        probabilities = probabilities.reshape(-1, 1)
+
+    if probabilities.ndim != 2 or len(probabilities) != len(y):
+        raise ValueError('Reference outcomes and probabilities must have matching rows.')
+    if not np.isin(y, [0, 1]).all():
+        raise ValueError('Adapted MRIP requires binary reference outcomes.')
+    if not np.isfinite(probabilities).all() or ((probabilities < 0) | (probabilities > 1)).any():
+        raise ValueError('Reference probabilities must be finite and between zero and one.')
+
+    within_tolerance = np.abs(y.reshape(-1, 1) - probabilities) <= MRIP_EPSILON
+    counts = np.zeros(len(neighborhoods), dtype=int)
+    values = np.full((len(neighborhoods), probabilities.shape[1]), np.nan)
+
+    for i, neighborhood in enumerate(neighborhoods):
+        indices = np.asarray(neighborhood).astype(int)
+        counts[i] = len(indices)
+
+        # Empty neighborhoods remain undefined rather than receiving a score of zero.
+        if counts[i] == 0:
+            continue
+        if (indices < 0).any() or (indices >= len(y)).any():
+            raise ValueError('Neighborhood indices fall outside the held-out reference pool.')
+
+        # Add equal-weight contributions in the same order as the original calculation.
+        weight = 1.0 / counts[i]
+        values[i] = 0.0
+        for index in indices:
+            values[i] += weight * within_tolerance[index]
+
+    if single_column:
+        values = values[:, 0]
+
+    return values, counts
+
+
 def MRIP(
     X_ref,
     y_ref,
@@ -31,54 +107,32 @@ def MRIP(
     model_name, 
     trained_model, 
     fold_id, 
-    nth_run
+    nth_run,
+    *,
+    X_fit,
+    reference_ids,
+    exclude_self=False,
 ):
     chosen_eval_ids = _evaluation_ids(chosen_X_eval, chosen_eval_ids)
     y_ref = np.asarray(y_ref).ravel()
     if len(y_ref) != len(X_ref):
         raise ValueError('Reference features and outcomes must have the same length.')
-    # Scale the X_ref and chosen_X_eval
-    scaler = StandardScaler()
-    X_ref_scaled = scaler.fit_transform(X_ref)
-    chosen_X_eval_scaled = scaler.transform(chosen_X_eval)
-
-    # Fit the nearest neighbors on the actual training data
-    nn = NearestNeighbors(radius=MRIP_DELTA)
-    nn.fit(X_ref_scaled)
-
-    indices = nn.radius_neighbors(chosen_X_eval_scaled, return_distance=False)
-
-    # Predict each used training row once, even when neighborhoods overlap.
-    # Distinct bootstrap rows remain distinct, preserving their multiplicities.
-    used_indices = np.unique(np.concatenate(indices))
-    within_tolerance = np.zeros(len(X_ref), dtype=bool)
-    if len(used_indices):
-        if not model_name.startswith(('RF', 'XGB')):
-            X_star = X_ref_scaled[used_indices]
-        elif isinstance(X_ref, pd.DataFrame):
-            X_star = X_ref.iloc[used_indices]
-        else:
-            X_star = np.asarray(X_ref)[used_indices]
-        probabilities = trained_model.predict_proba(X_star)[:, 1]
-        within_tolerance[used_indices] = (
-            np.abs(y_ref[used_indices] - probabilities) <= MRIP_EPSILON
-        )
+    indices, _, reference_scaled = heldout_mrip_neighborhoods(
+        X_fit, X_ref, chosen_X_eval, reference_ids, chosen_eval_ids,
+        exclude_self=exclude_self,
+    )
+    X_star = reference_scaled if not model_name.startswith(('RF', 'XGB')) else X_ref
+    probabilities = trained_model.predict_proba(X_star)[:, 1]
+    values, counts = heldout_mrip_values(indices, y_ref, probabilities)
 
     mrip_list = []
     for i, defendant_id in enumerate(chosen_eval_ids):
-        neighbor_indices = indices[i]
-
-        if len(neighbor_indices) == 0:
-            mrip_value = np.nan
-        else:
-            mrip_value = np.mean(within_tolerance[neighbor_indices])
-
         mrip_list.append({
             'Defendant_ID': defendant_id,
             'Fold': fold_id,
             'Run': nth_run,
-            'MRIP': mrip_value,
-            'Neighbor_Count': len(neighbor_indices),
+            'MRIP': values[i],
+            'Neighbor_Count': counts[i],
         })
     return mrip_list
 
