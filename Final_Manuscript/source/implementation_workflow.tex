@@ -39,15 +39,14 @@
   \node[stage, fill=workflowDataset, text width=2.35cm,
     anchor=north west] (dataset) at (0,0) {
     \workflowheading{DATASET}
-    iModels COMPAS dataset from Hugging Face.\par\smallskip
-    One-hot encoded features and train/test split.\par\smallskip
+    iModels COMPAS dataset from Hugging Face; one-hot encoded features; train/test split.\par\smallskip
     Target: \texttt{is\_recid}.
   };
   \node[stage, fill=workflowProcessing, text width=2.35cm,
     anchor=north west] (processing)
     at ([yshift=-8mm]dataset.south west) {
     \workflowheading{DATA PROCESSING}
-    \workflowitem{Separate features, labels, and defendant IDs.}
+    \workflowitem{Separate features and defendant IDs.}
     \workflowitem{10 matched, shuffled \textit{k}-fold splits; seed 42.}
     \workflowitem{Standardize for LR, LSVC, and MLP.}
     \workflowitem{Fixed test set.}
@@ -58,12 +57,11 @@
     anchor=north west] (training) at (3.1,0) {
     \workflowheading{MODEL TRAINING}
     \workflowheading{Models and Configurations}
-    \workflowitem{LR, RF, XGBoost, LSVC, and MLP.}
-    \workflowitem{LR, LSVC, XGBoost: off/on variants.}
+    \workflowitem{LR, RF, XGB, LSVC, and MLP (LR, LSVC, XGB: off/on variants).}
+    \workflowitem{Per-fold original reference fit per configuration.}
     \workflowheading{Dataset Instability}
     \workflowitem{100 bootstrap fits per fold}
     \workflowitem{Fixed seed (42).}
-    \workflowitem{One original-fold reference fit per configuration, shared by both experiments.}
     \workflowheading{Stochastic Instability}
     \workflowitem{10 fits per fold; seeds $1,\ldots,10$.}
     \workflowitem{Fixed 10-fold partition training data.}
@@ -76,9 +74,9 @@
     anchor=north west] (evaluation) at (7.05,0) {
     \workflowheading{EVALUATION AND ANALYSIS}
     \workflowmetricbox{workflowInstability}{INSTABILITY}{
-       \workflowitem{Per-Defendant Prediction Variability, CII, and Top-$K$ Jaccard, with MAPE, and Prediction Instability Scatter.}
+       \workflowitem{Per-Defendant Prediction Variability, CII, and Top-$K$ Jaccard, with MAPE, and Prediction Instability Plot.}
     }\workflowmetricbox{workflowPerformance}{PERFORMANCE}{
-       \workflowitem{ROC-AUC, Brier score, pooled calibration, Per-Run MAE, and Supplementary Metrics (Accuracy, F1, precision, TPR, and FPR).}
+       \workflowitem{ROC-AUC, Brier score, pooled calibration, Per-Run MAE, and supplementary metrics (Accuracy, F1, precision, TPR, and FPR).}
     }\workflowmetricbox{workflowFairness}{FAIRNESS}{
        \workflowitem{Racial-group FPRs and FPR gap.}
     }\workflowmetricbox{workflowReliability}{RELIABILITY}{
