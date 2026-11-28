@@ -52,6 +52,10 @@ class DatasetInstability:
                 'val_ids_fold_list'
             ]
         self.init_data_dict(keys)
+        # Reuse saved predictions and runtime results when training is disabled.
+        if not force_train:
+            self.generate_metrics()
+            return
 
         if force_reset: 
             bootstrap_data = self.get_bootstrap_data()
@@ -312,27 +316,12 @@ class DatasetInstability:
             force_reset,
         )
 
-        """pm.roc_auc()
-        pm.brier_score()
-        pm.calibration_curve()
-        pm.supplementary_metrics()
-        
-        pm.per_defendant_prediction_variability()
-        pm.mean_prediction_vs_defendant_sd_plot()
-        pm.per_run_mean_absolute_error() 
-        
-        pm.mean_absolute_prediction_error()
-        pm.mape_instability_plot()
-        pm.prediction_instability_scatter()
-        
-        pm.classification_instability_index()
-        pm.top_k_jaccard()
-        
-        pm.demographic_false_positive_rate()
-        self.generate_mrip_results()"""
-        self.generate_shap_values()
-        pm.shap_analysis() 
-    
+        # Runtime estimates need fitted models; normal post-processing reuses their saved CSVs.
+        if force_reset:
+            self.generate_mrip_results()
+            self.generate_shap_values()
+        pm.generate_results()
+
     # Gets the MRIP results       
     def generate_mrip_results(self):                
         for eval_name in EVAL_NAMES:

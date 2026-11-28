@@ -49,6 +49,10 @@ class StochasticInstability:
         self.ref_predictions_dir = 'predictions'
         
         self.init_data_dict(FIXED_PARTITION_KEYS)
+        # Reuse saved predictions and runtime results when training is disabled.
+        if not force_train:
+            self.generate_metrics()
+            return
         [
             self.scaled_X_train_split_list,
             self.transf_X_val_list,
@@ -188,27 +192,12 @@ class StochasticInstability:
             force_reset
         )
         
-        pm.roc_auc()
-        pm.brier_score()
-        pm.calibration_curve()
-        pm.supplementary_metrics()
-        
-        pm.per_defendant_prediction_variability()
-        pm.mean_prediction_vs_defendant_sd_plot()
-        pm.per_run_mean_absolute_error()
+        # Runtime estimates need fitted models; normal post-processing reuses their saved CSVs.
+        if force_reset:
+            self.generate_mrip_results()
+            self.generate_shap_values()
+        pm.generate_results()
 
-        pm.mean_absolute_prediction_error()
-        pm.mape_instability_plot()
-        pm.prediction_instability_scatter()
-        
-        pm.classification_instability_index()
-        pm.top_k_jaccard()
-        
-        pm.demographic_false_positive_rate()
-        self.generate_mrip_results()
-        self.generate_shap_values()
-        pm.shap_analysis()
-    
     # Gets the MRIP results   
     def generate_mrip_results(self):        
         for eval_name in EVAL_NAMES:
