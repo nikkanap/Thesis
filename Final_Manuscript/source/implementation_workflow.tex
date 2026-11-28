@@ -39,19 +39,18 @@
   \node[stage, fill=workflowDataset, text width=2.35cm,
     anchor=north west] (dataset) at (0,0) {
     \workflowheading{DATASET}
-    COMPAS data from iModels on Hugging Face.\par\smallskip
-    Supplied one-hot encoded features and train/test split.\par\smallskip
+    iModels COMPAS dataset from Hugging Face.\par\smallskip
+    One-hot encoded features and train/test split.\par\smallskip
     Target: \texttt{is\_recid}.
   };
   \node[stage, fill=workflowProcessing, text width=2.35cm,
     anchor=north west] (processing)
     at ([yshift=-8mm]dataset.south west) {
     \workflowheading{DATA PROCESSING}
-    \workflowitem{Convert datasets to DataFrames.}
     \workflowitem{Separate features, labels, and defendant IDs.}
-    \workflowitem{10 matched, shuffled K-fold splits; seed 42.}
+    \workflowitem{10 matched, shuffled \textit{k}-fold splits; seed 42.}
     \workflowitem{Standardize for LR, LSVC, and MLP.}
-    \workflowitem{Set test set as fixed.}
+    \workflowitem{Fixed test set.}
   };
 
   % Both experiments and their prediction files sit within model training.
@@ -62,15 +61,14 @@
     \workflowitem{LR, RF, XGBoost, LSVC, and MLP.}
     \workflowitem{LR, LSVC, XGBoost: off/on variants.}
     \workflowheading{Dataset Instability}
-    \workflowitem{100 bootstrap samples per fold (w/ replacement)}
-    \workflowitem{Fixed random seed = 42.}
-    \workflowitem{One original-fold reference fit across runs per configuration}
+    \workflowitem{100 bootstrap fits per fold}
+    \workflowitem{Fixed seed (42).}
+    \workflowitem{One original-fold reference fit per configuration, shared by both experiments.}
     \workflowheading{Stochastic Instability}
-    \workflowitem{10 fits per training fold; seeds $1,\ldots,10$.}
-    \workflowitem{Ten-fold partition training data stay fixed.}
+    \workflowitem{10 fits per fold; seeds $1,\ldots,10$.}
+    \workflowitem{Fixed 10-fold partition training data.}
     \workflowheading{Prediction Generation}
-    \workflowitem{Save validation and test probabilities in csv}
-    \workflowitem{Save original reference predictions separately (dataset only).}
+    \workflowitem{Generate validation, test, and shared reference predictions in csv.}
   };
 
   % Evaluation retains the reference image's nested metric groups.
@@ -78,23 +76,23 @@
     anchor=north west] (evaluation) at (7.05,0) {
     \workflowheading{EVALUATION AND ANALYSIS}
     \workflowmetricbox{workflowInstability}{INSTABILITY}{
-       \workflowitem{Per-Defendant Prediction Variability, Top-$K$ Jaccard, CII (dataset only), and MAPE (dataset only).}
+       \workflowitem{Per-Defendant Prediction Variability, CII, and Top-$K$ Jaccard, with MAPE, and Prediction Instability Scatter.}
     }\workflowmetricbox{workflowPerformance}{PERFORMANCE}{
-       \workflowitem{ROC-AUC, Brier score, Per-Run MAE, and Supplementary Metrics (Accuracy, F1, precision, TPR, and FPR).}
+       \workflowitem{ROC-AUC, Brier score, pooled calibration, Per-Run MAE, and Supplementary Metrics (Accuracy, F1, precision, TPR, and FPR).}
     }\workflowmetricbox{workflowFairness}{FAIRNESS}{
-       \workflowitem{Racial Demographic False-Positive Rates.}
+       \workflowitem{Racial-group FPRs and FPR gap.}
     }\workflowmetricbox{workflowReliability}{RELIABILITY}{
-       \workflowitem{MRIP using nearby training observations.}
+       \workflowitem{Adapted MRIP.}
     }\workflowmetricbox{workflowFeatures}{FEATURE CONTRIBUTIONS}{
-       \workflowitem{SHAP and signed mean contributions and their spread across runs.}
+       \workflowitem{SHAP magnitude and variability for 20 matched defendants.}
   }};
 
   \node[stage, fill=workflowFinal, text width=2.5cm,
     anchor=west] (final) at ([xshift=4.5mm]evaluation.east) {
-    \workflowheading{FINAL ANALYSIS}
-    \workflowitem{Compare models and off/on configurations within each experiment.}
-    \workflowitem{Relate instability to performance, fairness, reliability, and feature contributions.}
-    \workflowitem{Use model structure and metrics to synthesize overall model instability.}
+    \workflowheading{ANALYSIS}
+    \workflowitem{Individual model analysis of models and off/on configurations for each experiment.}
+    \workflowitem{Cross-model comparison}
+    \workflowitem{Interpret instability using evaluation results and model structure.}
   };
 
   \draw[flow] (dataset.south) -- (processing.north);
